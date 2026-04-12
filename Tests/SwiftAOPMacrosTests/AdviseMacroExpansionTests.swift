@@ -86,8 +86,8 @@ struct AdviseMacroExpansionTests {
                         __after(self)
                     }
                     do {
-                        try {
-                        }()
+                        try ({
+                        })()
                     } catch {
                         __afterThrowing(self, error)
                         throw error
@@ -185,9 +185,9 @@ struct AdviseMacroExpansionTests {
                         __after(self)
                     }
                     __before(self)
-                    {
+                    ({
 
-                    }()
+                    })()
                 }
             }
             """,
@@ -209,9 +209,9 @@ struct AdviseMacroExpansionTests {
                 func f() {
                     let __afterReturning = { (instance: C, result: Any) in
                     }
-                    {
+                    ({
 
-                    }()
+                    })()
                     __afterReturning(self, () as Any)
                 }
             }
