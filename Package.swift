@@ -21,21 +21,13 @@ let package = Package(
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "600.0.0"),
     ],
     targets: [
-        // Shared library containing the macro expansion logic (importable by tests).
-        .target(
-            name: "SwiftAOPMacroCore",
-            dependencies: [
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
-                .product(name: "SwiftDiagnostics", package: "swift-syntax"),
-            ]
-        ),
-        // Compiler plugin entry point — re-exports SwiftAOPMacroCore.
         .macro(
             name: "SwiftAOPMacros",
             dependencies: [
-                "SwiftAOPMacroCore",
+                .product(name: "SwiftSyntax", package: "swift-syntax"),
+                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
                 .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
+                .product(name: "SwiftDiagnostics", package: "swift-syntax"),
             ]
         ),
         .target(
@@ -43,20 +35,20 @@ let package = Package(
             dependencies: ["SwiftAOPMacros"]
         ),
         .executableTarget(
-            name: "SwiftAOPTests",
+            name: "SwiftAOPExamples",
             dependencies: ["SwiftAOP"],
-            path: "Sources/SwiftAOPTests"
+            path: "Examples"
         ),
-        .executableTarget(
+        .testTarget(
+            name: "SwiftAOPTests",
+            dependencies: ["SwiftAOP"]
+        ),
+        .testTarget(
             name: "SwiftAOPMacrosTests",
             dependencies: [
-                "SwiftAOPMacroCore",
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxMacroExpansion", package: "swift-syntax"),
-                .product(name: "SwiftParser", package: "swift-syntax"),
-            ],
-            path: "Sources/SwiftAOPMacrosTests"
+                "SwiftAOPMacros",
+                .product(name: "SwiftSyntaxMacrosTestSupport", package: "swift-syntax"),
+            ]
         ),
     ]
 )
