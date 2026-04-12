@@ -675,8 +675,6 @@ struct AdviseMacroExpansionTests {
             expandedSource: """
                 class C {
                     func f() -> Int {
-                        let __afterThrowing = { (instance: C, error: any Error) in
-                        }
                         let __result: Int = {
                             return 1
                         }()

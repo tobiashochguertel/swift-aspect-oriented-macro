@@ -127,7 +127,7 @@ enum AdviseExpander {
         if let expr = advice.afterReturning {
             lines.append("let __afterReturning = \(expr.description)")
         }
-        if let expr = advice.afterThrowing {
+        if let expr = advice.afterThrowing, info.isThrowing {
             lines.append("let __afterThrowing = \(expr.description)")
         }
         if let expr = advice.after {
