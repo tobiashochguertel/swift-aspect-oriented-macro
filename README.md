@@ -250,7 +250,7 @@ Tests/
   SwiftAOPMacrosTests/  -- Macro expansion + diagnostic tests (assertMacroExpansion)
 ```
 
-## Limitations (v1)
+## Limitations
 
 - `inout` / variadic parameters are not supported
 - Only one body macro per method (Swift language constraint)
