@@ -567,7 +567,8 @@ final class TA4_Service: @unchecked Sendable {
     var log: [String] = []
 
     @Advise(
-        around: { (instance: TA4_Service, x: Int, proceed: () async throws -> Any) async throws -> Any in
+        around: {
+            (instance: TA4_Service, x: Int, proceed: () async throws -> Any) async throws -> Any in
             instance.log.append("around-before")
             let result = try await proceed()
             instance.log.append("around-after(\(result))")
@@ -631,7 +632,8 @@ final class TA8_Service: @unchecked Sendable {
         before: { (instance: TA8_Service, x: Int) in
             instance.log.append("before(\(x))")
         },
-        around: { (instance: TA8_Service, x: Int, proceed: () async throws -> Any) async throws -> Any in
+        around: {
+            (instance: TA8_Service, x: Int, proceed: () async throws -> Any) async throws -> Any in
             instance.log.append("around-before")
             let result = try await proceed()
             instance.log.append("around-after(\(result))")
