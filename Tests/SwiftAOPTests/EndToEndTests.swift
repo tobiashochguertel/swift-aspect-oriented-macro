@@ -70,12 +70,12 @@ final class T4_Service {
     }
 }
 
-nonisolated(unsafe) var t5_staticLog: [String] = []
+nonisolated(unsafe) var t5StaticLog: [String] = []
 
 enum T5_MathUtils {
     @AdviseFunction(
         before: { (a: Int, b: Int) in
-            t5_staticLog.append("static-before(\(a),\(b))")
+            t5StaticLog.append("static-before(\(a),\(b))")
         }
     )
     static func multiply(_ a: Int, _ b: Int) -> Int {
@@ -144,14 +144,14 @@ final class T9_Service {
     }
 }
 
-nonisolated(unsafe) var t10_log: [String] = []
+nonisolated(unsafe) var t10Log: [String] = []
 
 enum T10_Utils {
     @AdviseFunction(
         around: { (x: Int, proceed: () throws -> Any) throws -> Any in
-            t10_log.append("around-before")
+            t10Log.append("around-before")
             let r = try proceed()
-            t10_log.append("around-after(\(r))")
+            t10Log.append("around-after(\(r))")
             return r
         }
     )
@@ -206,15 +206,15 @@ final class T12_Service {
 
 // MARK: - Additional test fixtures
 
-nonisolated(unsafe) var t13_log: [String] = []
+nonisolated(unsafe) var t13Log: [String] = []
 
 enum T13_Service {
     @AdviseFunction(
         afterThrowing: { (error: any Error) in
-            t13_log.append("afterThrowing(\(error))")
+            t13Log.append("afterThrowing(\(error))")
         },
         after: { () in
-            t13_log.append("after")
+            t13Log.append("after")
         }
     )
     static func fail() throws {
@@ -222,34 +222,34 @@ enum T13_Service {
     }
 }
 
-nonisolated(unsafe) var t14_log: [String] = []
+nonisolated(unsafe) var t14Log: [String] = []
 
 enum T14_Service {
     @AdviseFunction(
         after: { () in
-            t14_log.append("after")
+            t14Log.append("after")
         }
     )
     static func doWork() {
-        t14_log.append("work")
+        t14Log.append("work")
     }
 }
 
-nonisolated(unsafe) var t15_log: [String] = []
+nonisolated(unsafe) var t15Log: [String] = []
 
 enum T15_Service {
     @AdviseFunction(
         before: { (x: Int) in
-            t15_log.append("before(\(x))")
+            t15Log.append("before(\(x))")
         },
         afterReturning: { (x: Int, result: Any) in
-            t15_log.append("afterReturning(\(result))")
+            t15Log.append("afterReturning(\(result))")
         },
         afterThrowing: { (x: Int, error: any Error) in
-            t15_log.append("afterThrowing(\(error))")
+            t15Log.append("afterThrowing(\(error))")
         },
         after: { (x: Int) in
-            t15_log.append("after")
+            t15Log.append("after")
         }
     )
     static func process(_ x: Int) -> String {
@@ -257,21 +257,21 @@ enum T15_Service {
     }
 }
 
-nonisolated(unsafe) var t16_log: [String] = []
+nonisolated(unsafe) var t16Log: [String] = []
 
 enum T16_Service {
     @AdviseFunction(
         before: { () in
-            t16_log.append("before")
+            t16Log.append("before")
         },
         afterReturning: { (result: Any) in
-            t16_log.append("afterReturning")
+            t16Log.append("afterReturning")
         },
         afterThrowing: { (error: any Error) in
-            t16_log.append("afterThrowing(\(error))")
+            t16Log.append("afterThrowing(\(error))")
         },
         after: { () in
-            t16_log.append("after")
+            t16Log.append("after")
         }
     )
     static func boom() throws {
@@ -279,12 +279,12 @@ enum T16_Service {
     }
 }
 
-nonisolated(unsafe) var t17_log: [String] = []
+nonisolated(unsafe) var t17Log: [String] = []
 
 enum T17_Service {
     @AdviseFunction(
         before: { (a: Int, b: String, c: Bool) in
-            t17_log.append("before(\(a),\(b),\(c))")
+            t17Log.append("before(\(a),\(b),\(c))")
         }
     )
     static func f(_ a: Int, _ b: String, _ c: Bool) -> String {
@@ -292,12 +292,12 @@ enum T17_Service {
     }
 }
 
-nonisolated(unsafe) var t18_log: [String] = []
+nonisolated(unsafe) var t18Log: [String] = []
 
 enum T18_Service {
     @AdviseFunction(
         before: { () in
-            t18_log.append("before")
+            t18Log.append("before")
         }
     )
     static func ping() -> String {
@@ -380,10 +380,10 @@ struct EndToEndTests {
 
     @Test("@AdviseFunction on static method")
     func adviseFunctionOnStaticMethod() {
-        t5_staticLog = []
+        t5StaticLog = []
         let result = T5_MathUtils.multiply(3, 4)
         #expect(result == 12)
-        #expect(t5_staticLog == ["static-before(3,4)"])
+        #expect(t5StaticLog == ["static-before(3,4)"])
     }
 
     @Test("Void + afterReturning")
@@ -419,10 +419,10 @@ struct EndToEndTests {
 
     @Test("@AdviseFunction around on static method")
     func adviseFunctionAroundOnStaticMethod() throws {
-        t10_log = []
+        t10Log = []
         let result = try T10_Utils.double(7)
         #expect(result == 14)
-        #expect(t10_log == ["around-before", "around-after(14)"])
+        #expect(t10Log == ["around-before", "around-after(14)"])
     }
 
     @Test("Full advice set — success path")
@@ -444,47 +444,47 @@ struct EndToEndTests {
 
     @Test("@AdviseFunction — afterThrowing + after on static throws")
     func adviseFunctionAfterThrowingAndAfter() {
-        t13_log = []
+        t13Log = []
         #expect(throws: TestError.self) { try T13_Service.fail() }
-        #expect(t13_log == ["afterThrowing(bang)", "after"])
+        #expect(t13Log == ["afterThrowing(bang)", "after"])
     }
 
     @Test("@AdviseFunction — after on static method")
     func adviseFunctionAfter() {
-        t14_log = []
+        t14Log = []
         T14_Service.doWork()
-        #expect(t14_log == ["work", "after"])
+        #expect(t14Log == ["work", "after"])
     }
 
     @Test("@AdviseFunction — full advice set success path")
     func adviseFunctionFullAdviceSuccess() {
-        t15_log = []
+        t15Log = []
         let result = T15_Service.process(42)
         #expect(result == "result-42")
-        #expect(t15_log == ["before(42)", "afterReturning(result-42)", "after"])
+        #expect(t15Log == ["before(42)", "afterReturning(result-42)", "after"])
     }
 
     @Test("@AdviseFunction — full advice set failure path")
     func adviseFunctionFullAdviceFailure() {
-        t16_log = []
+        t16Log = []
         do { try T16_Service.boom() } catch {}
-        #expect(t16_log == ["before", "afterThrowing(bang)", "after"])
+        #expect(t16Log == ["before", "afterThrowing(bang)", "after"])
     }
 
     @Test("@AdviseFunction — multiple parameters correct order")
     func adviseFunctionMultipleParams() {
-        t17_log = []
+        t17Log = []
         let result = T17_Service.f(1, "hello", true)
         #expect(result == "1-hello-true")
-        #expect(t17_log == ["before(1,hello,true)"])
+        #expect(t17Log == ["before(1,hello,true)"])
     }
 
     @Test("@AdviseFunction — zero parameters")
     func adviseFunctionZeroParams() {
-        t18_log = []
+        t18Log = []
         let result = T18_Service.ping()
         #expect(result == "pong")
-        #expect(t18_log == ["before"])
+        #expect(t18Log == ["before"])
     }
 
     @Test("before + around — execution order")

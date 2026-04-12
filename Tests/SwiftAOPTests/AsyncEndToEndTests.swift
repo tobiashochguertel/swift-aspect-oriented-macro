@@ -103,12 +103,12 @@ final class TA6_Service: @unchecked Sendable {
     }
 }
 
-nonisolated(unsafe) var ta7_staticLog: [String] = []
+nonisolated(unsafe) var ta7StaticLog: [String] = []
 
 enum TA7_MathUtils {
     @AdviseFunction(
         before: { (a: Int, b: Int) in
-            ta7_staticLog.append("static-before(\(a),\(b))")
+            ta7StaticLog.append("static-before(\(a),\(b))")
         }
     )
     static func multiply(_ a: Int, _ b: Int) async -> Int {
@@ -208,10 +208,10 @@ struct AsyncEndToEndTests {
 
     @Test("@AdviseFunction async on static method")
     func adviseFunctionAsyncOnStaticMethod() async {
-        ta7_staticLog = []
+        ta7StaticLog = []
         let result = await TA7_MathUtils.multiply(3, 4)
         #expect(result == 12)
-        #expect(ta7_staticLog == ["static-before(3,4)"])
+        #expect(ta7StaticLog == ["static-before(3,4)"])
     }
 
     @Test("async before + around — execution order")

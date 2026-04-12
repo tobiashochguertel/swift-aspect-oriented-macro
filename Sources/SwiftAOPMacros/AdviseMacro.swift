@@ -93,7 +93,7 @@ enum AdviseExpander {
 
     private static func extractAdvice(from node: AttributeSyntax) -> AdviceBindings {
         var bindings = AdviceBindings()
-        guard case let .argumentList(argList) = node.arguments else {
+        guard case .argumentList(let argList) = node.arguments else {
             return bindings
         }
         for arg in argList {

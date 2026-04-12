@@ -35,12 +35,12 @@ final class TG2_Service {
     }
 }
 
-nonisolated(unsafe) var tg3_log: [String] = []
+nonisolated(unsafe) var tg3Log: [String] = []
 
 enum TG3_Service {
     @AdviseFunction(
         before: { (x: Any) in
-            tg3_log.append("before(\(x))")
+            tg3Log.append("before(\(x))")
         }
     )
     static func wrap<T>(_ x: T) -> [T] {
@@ -92,10 +92,10 @@ struct GenericEndToEndTests {
 
     @Test("generic @AdviseFunction — static method")
     func genericAdviseFunctionStatic() {
-        tg3_log = []
+        tg3Log = []
         let result = TG3_Service.wrap("test")
         #expect(result == ["test"])
-        #expect(tg3_log == ["before(test)"])
+        #expect(tg3Log == ["before(test)"])
     }
 
     @Test("generic async identity")

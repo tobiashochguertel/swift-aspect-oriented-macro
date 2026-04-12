@@ -1,6 +1,6 @@
 // swift-tools-version: 6.0
-import PackageDescription
 import CompilerPluginSupport
+import PackageDescription
 
 let package = Package(
     name: "SwiftAspectOrientedMacro",
@@ -15,7 +15,7 @@ let package = Package(
         .library(
             name: "SwiftAspectOrientedMacro",
             targets: ["SwiftAspectOrientedMacro"]
-        ),
+        )
     ],
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "600.0.0"),
