@@ -42,21 +42,16 @@ let package = Package(
             name: "SwiftAOP",
             dependencies: ["SwiftAOPMacros"]
         ),
-        .executableTarget(
+        .testTarget(
             name: "SwiftAOPTests",
-            dependencies: ["SwiftAOP"],
-            path: "Sources/SwiftAOPTests"
+            dependencies: ["SwiftAOP"]
         ),
-        .executableTarget(
+        .testTarget(
             name: "SwiftAOPMacrosTests",
             dependencies: [
                 "SwiftAOPMacroCore",
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxMacroExpansion", package: "swift-syntax"),
-                .product(name: "SwiftParser", package: "swift-syntax"),
-            ],
-            path: "Sources/SwiftAOPMacrosTests"
+                .product(name: "SwiftSyntaxMacrosTestSupport", package: "swift-syntax"),
+            ]
         ),
     ]
 )
