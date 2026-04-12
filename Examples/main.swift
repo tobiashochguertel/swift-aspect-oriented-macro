@@ -52,4 +52,24 @@ do {
     try FileManager.default.removeItem(at: tmpURL)
 }
 
+print("=== Async Logging Example ===\n")
+do {
+    let repo = AsyncUserRepository()
+    let user = try await repo.findUser(byID: 42)
+    print("  Result: \(user)")
+    print()
+    do {
+        _ = try await repo.findUser(byID: -1)
+    } catch {
+        print("  Caught expected error: \(error)\n")
+    }
+}
+
+print("=== Async Retry Example ===\n")
+do {
+    let client = AsyncAPIClient()
+    let response = try await client.request("/users")
+    print("  Response: \(response)\n")
+}
+
 print("All examples completed.")

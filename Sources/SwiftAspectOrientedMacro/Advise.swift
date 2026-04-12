@@ -28,8 +28,25 @@ public macro Advise<each P, Instance>(
     before: ((Instance, repeat each P) -> Void)? = nil,
     afterReturning: ((Instance, repeat each P, Any) -> Void)? = nil,
     afterThrowing: ((Instance, repeat each P, any Error) -> Void)? = nil,
+    after: ((Instance, repeat each P) -> Void)? = nil
+) = #externalMacro(module: "SwiftAOPMacros", type: "AdviseMacro")
+
+@attached(body)
+public macro Advise<each P, Instance>(
+    before: ((Instance, repeat each P) -> Void)? = nil,
+    afterReturning: ((Instance, repeat each P, Any) -> Void)? = nil,
+    afterThrowing: ((Instance, repeat each P, any Error) -> Void)? = nil,
     after: ((Instance, repeat each P) -> Void)? = nil,
-    around: ((Instance, repeat each P, () throws -> Any) throws -> Any)? = nil
+    around: ((Instance, repeat each P, () throws -> Any) throws -> Any)
+) = #externalMacro(module: "SwiftAOPMacros", type: "AdviseMacro")
+
+@attached(body)
+public macro Advise<each P, Instance>(
+    before: ((Instance, repeat each P) -> Void)? = nil,
+    afterReturning: ((Instance, repeat each P, Any) -> Void)? = nil,
+    afterThrowing: ((Instance, repeat each P, any Error) -> Void)? = nil,
+    after: ((Instance, repeat each P) -> Void)? = nil,
+    around: ((Instance, repeat each P, () async throws -> Any) async throws -> Any)
 ) = #externalMacro(module: "SwiftAOPMacros", type: "AdviseMacro")
 
 /// Same as `@Advise` but for `static`/`class` methods or free functions.
@@ -55,6 +72,23 @@ public macro AdviseFunction<each P>(
     before: ((repeat each P) -> Void)? = nil,
     afterReturning: ((repeat each P, Any) -> Void)? = nil,
     afterThrowing: ((repeat each P, any Error) -> Void)? = nil,
+    after: ((repeat each P) -> Void)? = nil
+) = #externalMacro(module: "SwiftAOPMacros", type: "AdviseFunctionMacro")
+
+@attached(body)
+public macro AdviseFunction<each P>(
+    before: ((repeat each P) -> Void)? = nil,
+    afterReturning: ((repeat each P, Any) -> Void)? = nil,
+    afterThrowing: ((repeat each P, any Error) -> Void)? = nil,
     after: ((repeat each P) -> Void)? = nil,
-    around: ((repeat each P, () throws -> Any) throws -> Any)? = nil
+    around: ((repeat each P, () throws -> Any) throws -> Any)
+) = #externalMacro(module: "SwiftAOPMacros", type: "AdviseFunctionMacro")
+
+@attached(body)
+public macro AdviseFunction<each P>(
+    before: ((repeat each P) -> Void)? = nil,
+    afterReturning: ((repeat each P, Any) -> Void)? = nil,
+    afterThrowing: ((repeat each P, any Error) -> Void)? = nil,
+    after: ((repeat each P) -> Void)? = nil,
+    around: ((repeat each P, () async throws -> Any) async throws -> Any)
 ) = #externalMacro(module: "SwiftAOPMacros", type: "AdviseFunctionMacro")

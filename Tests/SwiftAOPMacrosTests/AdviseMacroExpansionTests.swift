@@ -769,6 +769,232 @@ struct AdviseMacroExpansionTests {
     }
 }
 
+@Suite("Async macro expansion")
+struct AsyncAdviseMacroExpansionTests {
+
+    @Test("async before only — non-Void, non-throws")
+    func asyncBeforeOnlyNonVoidNonThrows() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(before: { (instance: C, a: Int) in })
+                func f(_ a: Int) async -> Int { return a }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f(_ a: Int) async -> Int {
+                        let __before = { (instance: C, a: Int) in
+                        }
+                        __before(self, a)
+                        func __body() async -> Int {
+                            return a
+                        }
+                        let __result: Int = await __body()
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("async afterThrowing + after — async throws function")
+    func asyncAfterThrowingAndAfterOnThrowsFunction() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(
+                    afterThrowing: { (instance: C, error: any Error) in },
+                    after: { (instance: C) in }
+                )
+                func f() async throws { }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f() async throws {
+                        let __afterThrowing = { (instance: C, error: any Error) in
+                        }
+                        let __after = { (instance: C) in
+                        }
+                        defer {
+                            __after(self)
+                        }
+                        do {
+                            func __body() async throws {
+                            }
+                            try await __body()
+                        } catch {
+                            __afterThrowing(self, error)
+                            throw error
+                        }
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("async around — non-Void, throws")
+    func asyncAroundNonVoidThrows() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(
+                    around: { (instance: C, x: Int, proceed: () async throws -> Any) async throws -> Any in
+                        return try await proceed()
+                    }
+                )
+                func f(_ x: Int) async throws -> Int { return x }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f(_ x: Int) async throws -> Int {
+                        let __around = { (instance: C, x: Int, proceed: () async throws -> Any) async throws -> Any in
+                            return try await proceed()
+                        }
+                        func __proceed() async throws -> Any {
+
+                            return x
+                        }
+                        let __rawResult = try await __around(self, x, __proceed)
+                        let __result = __rawResult as! Int
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("async around — Void function")
+    func asyncAroundVoidFunction() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(
+                    around: { (instance: C, proceed: () async throws -> Any) async throws -> Any in
+                        try await proceed()
+                    }
+                )
+                func f() async throws { }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f() async throws {
+                        let __around = { (instance: C, proceed: () async throws -> Any) async throws -> Any in
+                            try await proceed()
+                        }
+                        func __proceed() async throws -> Any {
+
+                        }
+                        _ = try await __around(self, __proceed)
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("async non-throws + around — uses try! await")
+    func asyncNonThrowsAroundUsesTryBang() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(
+                    around: { (instance: C, proceed: () async throws -> Any) async throws -> Any in
+                        return try await proceed()
+                    }
+                )
+                func f() async -> Int { return 1 }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f() async -> Int {
+                        let __around = { (instance: C, proceed: () async throws -> Any) async throws -> Any in
+                            return try await proceed()
+                        }
+                        func __proceed() async throws -> Any {
+
+                            return 1
+                        }
+                        let __rawResult = try! await __around(self, __proceed)
+
+                        let __result = __rawResult as! Int
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("async Void + before + after")
+    func asyncVoidWithBeforeAndAfter() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(
+                    before: { (instance: C) in },
+                    after: { (instance: C) in }
+                )
+                func f() async { }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f() async {
+                        let __before = { (instance: C) in
+                        }
+                        let __after = { (instance: C) in
+                        }
+                        defer {
+                            __after(self)
+                        }
+                        __before(self)
+                        func __body() async {
+
+                        }
+                        await __body()
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("@AdviseFunction async — static method")
+    func adviseFunctionAsyncStaticMethod() {
+        assertMacroExpansion(
+            """
+            enum E {
+                @AdviseFunction(before: { (x: Int) in })
+                static func f(_ x: Int) async -> Int { return x }
+            }
+            """,
+            expandedSource: """
+                enum E {
+                    static func f(_ x: Int) async -> Int {
+                        let __before = { (x: Int) in
+                        }
+                        __before(x)
+                        func __body() async -> Int {
+                            return x
+                        }
+                        let __result: Int = await __body()
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+}
+
 @Suite("Diagnostics")
 struct AdviseMacroDiagnosticTests {
 
@@ -811,28 +1037,6 @@ struct AdviseMacroDiagnosticTests {
             diagnostics: [
                 DiagnosticSpec(
                     message: "@Advise does not support generic functions in v1", line: 2, column: 5)
-            ],
-            macros: testMacros
-        )
-    }
-
-    @Test("async function")
-    func asyncFunction() {
-        assertMacroExpansion(
-            """
-            class C {
-                @Advise(before: { (instance: C) in })
-                func f() async { }
-            }
-            """,
-            expandedSource: """
-                class C {
-                    func f() async { }
-                }
-                """,
-            diagnostics: [
-                DiagnosticSpec(
-                    message: "@Advise does not support async functions in v1", line: 2, column: 5)
             ],
             macros: testMacros
         )

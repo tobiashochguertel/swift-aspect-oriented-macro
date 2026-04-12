@@ -135,6 +135,47 @@ final class DataService {
 }
 ```
 
+### `async` / `async throws` functions
+
+`before`, `afterReturning`, `afterThrowing`, and `after` work on async functions without any changes -- the advice closures remain synchronous.
+
+```swift
+final class AsyncUserRepository {
+    @Advise(
+        before: { (instance: AsyncUserRepository, id: Int) in
+            print("[LOG] findUser(byID: \(id))")
+        },
+        afterReturning: { (instance: AsyncUserRepository, id: Int, result: Any) in
+            print("[LOG] returned \(result)")
+        }
+    )
+    func findUser(byID id: Int) async throws -> User {
+        // ...
+    }
+}
+```
+
+For `around`, the `proceed` closure becomes `async throws` and must be awaited. The same `around:` label is used -- the compiler selects the correct overload from the closure type.
+
+```swift
+final class AsyncAPIClient {
+    @Advise(
+        around: {
+            (instance: AsyncAPIClient, path: String,
+             proceed: () async throws -> Any) async throws -> Any in
+            for attempt in 1...3 {
+                do { return try await proceed() }
+                catch { if attempt == 3 { throw error } }
+            }
+            fatalError("unreachable")
+        }
+    )
+    func request(_ path: String) async throws -> String {
+        // async network call
+    }
+}
+```
+
 ## Advice types
 
 | Advice | Closure signature | When it runs |
@@ -144,6 +185,7 @@ final class DataService {
 | `afterThrowing` | `(Instance, P..., any Error) -> Void` | After a throw |
 | `after` | `(Instance, P...) -> Void` | Always, success or failure (emitted as `defer`) |
 | `around` | `(Instance, P..., () throws -> Any) throws -> Any` | Wraps the body; call `proceed` to execute |
+| `around` (async) | `(Instance, P..., () async throws -> Any) async throws -> Any` | Same, for async functions |
 
 - `P...` maps to the target function's parameter types via variadic generics
 - `Instance` is the concrete type of `self` (instance methods only)
@@ -173,7 +215,7 @@ func f(_ x: Int) -> Int {
 }
 ```
 
-For `around`, the original body is wrapped in a nested function `__proceed()` and passed to the advice closure. For `after`, a `defer` block is emitted. For `throws` functions, a `do-catch` is generated when `afterThrowing` is present.
+The original body is wrapped in an IIFE (Immediately Invoked Function Expression) -- a closure that is defined and called in one step (`{ ... }()`). This captures the result while keeping `self` implicitly available. For `around`, the body is wrapped in a nested function `__proceed()` and passed to the advice closure. For `after`, a `defer` block is emitted. For `throws` functions, a `do-catch` is generated when `afterThrowing` is present. For `async` functions, the body is wrapped in a nested `async` function instead of an IIFE, and `__proceed()` becomes `async throws`.
 
 ## Project structure
 
@@ -189,7 +231,6 @@ Tests/
 
 ## Limitations (v1)
 
-- `async` / `async throws` functions are not supported
 - Generic functions (on the target side) are not supported
 - `inout` / variadic parameters are not supported
 - Only one body macro per method (Swift language constraint)

@@ -8,7 +8,6 @@ enum AdviseDiagnostic: String, DiagnosticMessage {
     case unsupportedDeclaration
     case unsupportedParameter
     case unsupportedGenerics
-    case unsupportedAsync
     case explicitTypesRequired
     case instanceMacroOnStatic
     case functionMacroOnInstance
@@ -31,8 +30,6 @@ enum AdviseDiagnostic: String, DiagnosticMessage {
             return "@Advise does not support inout or variadic parameters"
         case .unsupportedGenerics:
             return "@Advise does not support generic functions in v1"
-        case .unsupportedAsync:
-            return "@Advise does not support async functions in v1"
         case .explicitTypesRequired:
             return
                 "Advise advice closures must have explicit parameter types for type inference, e.g. { (a: Int, b: Int, instance: Self) in ... }"

@@ -75,11 +75,6 @@ enum AdviseExpander {
                 Diagnostic(node: Syntax(node), message: AdviseDiagnostic.unsupportedGenerics))
             return []
         }
-        if info.isAsync {
-            context.diagnose(
-                Diagnostic(node: Syntax(node), message: AdviseDiagnostic.unsupportedAsync))
-            return []
-        }
         if info.hasUnsupportedParameter {
             context.diagnose(
                 Diagnostic(node: Syntax(node), message: AdviseDiagnostic.unsupportedParameter))
@@ -179,18 +174,36 @@ enum AdviseExpander {
         if advice.around != nil {
             // Wrap original body in a nested function so it captures `self`
             // implicitly (avoids [self] capture list type-inference issues).
-            core.append("func __proceed() throws -> Any {")
+            let asyncModifier = info.isAsync ? "async " : ""
+            core.append("func __proceed() \(asyncModifier)throws -> Any {")
             core.append(bodyStatements)
             core.append("}")
+            let tryExpr = info.isThrowing ? "try" : "try!"
+            let awaitExpr = info.isAsync ? " await" : ""
             if info.isVoid {
-                let tryExpr = info.isThrowing ? "try" : "try!"
-                core.append("_ = \(tryExpr) __around(\(argsWithTrailing(callArgs, "__proceed")))")
-            } else {
-                let tryExpr = info.isThrowing ? "try" : "try!"
                 core.append(
-                    "let __rawResult = \(tryExpr) __around(\(argsWithTrailing(callArgs, "__proceed")))"
+                    "_ = \(tryExpr)\(awaitExpr) __around(\(argsWithTrailing(callArgs, "__proceed")))"
+                )
+            } else {
+                core.append(
+                    "let __rawResult = \(tryExpr)\(awaitExpr) __around(\(argsWithTrailing(callArgs, "__proceed")))"
                 )
                 core.append("let __result = __rawResult as! \(returnType)")
+            }
+        } else if info.isAsync {
+            // For async functions, use a nested async function instead of IIFE.
+            let throwsModifier = info.isThrowing ? " throws" : ""
+            let maybeTry = info.isThrowing ? "try " : ""
+            if info.isVoid {
+                core.append("func __body() async\(throwsModifier) {")
+                core.append(bodyStatements)
+                core.append("}")
+                core.append("\(maybeTry)await __body()")
+            } else {
+                core.append("func __body() async\(throwsModifier) -> \(returnType) {")
+                core.append(bodyStatements)
+                core.append("}")
+                core.append("let __result: \(returnType) = \(maybeTry)await __body()")
             }
         } else {
             // Execute body via IIFE. The closure is immediately invoked (non-escaping),

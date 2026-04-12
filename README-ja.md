@@ -139,6 +139,47 @@ final class DataService {
 }
 ```
 
+### `async` / `async throws` 関数
+
+`before`, `afterReturning`, `afterThrowing`, `after` は async 関数にそのまま使えます。アドバイスクロージャ自体は同期のままです。
+
+```swift
+final class AsyncUserRepository {
+    @Advise(
+        before: { (instance: AsyncUserRepository, id: Int) in
+            print("[LOG] findUser(byID: \(id))")
+        },
+        afterReturning: { (instance: AsyncUserRepository, id: Int, result: Any) in
+            print("[LOG] returned \(result)")
+        }
+    )
+    func findUser(byID id: Int) async throws -> User {
+        // ...
+    }
+}
+```
+
+`around` では `proceed` クロージャが `async throws` になり、`await` が必要です。同じ `around:` ラベルを使い、コンパイラがクロージャの型からオーバーロードを自動選択します。
+
+```swift
+final class AsyncAPIClient {
+    @Advise(
+        around: {
+            (instance: AsyncAPIClient, path: String,
+             proceed: () async throws -> Any) async throws -> Any in
+            for attempt in 1...3 {
+                do { return try await proceed() }
+                catch { if attempt == 3 { throw error } }
+            }
+            fatalError("unreachable")
+        }
+    )
+    func request(_ path: String) async throws -> String {
+        // 非同期ネットワーク呼び出し
+    }
+}
+```
+
 ## Advice 一覧
 
 | Advice | クロージャシグネチャ | 実行タイミング |
@@ -148,6 +189,7 @@ final class DataService {
 | `afterThrowing` | `(Instance, P..., any Error) -> Void` | throw 後 |
 | `after` | `(Instance, P...) -> Void` | 正常/異常を問わず必ず (`defer` として展開) |
 | `around` | `(Instance, P..., () throws -> Any) throws -> Any` | 本体をラップ (`proceed` で実行) |
+| `around` (async) | `(Instance, P..., () async throws -> Any) async throws -> Any` | 同上、async 関数用 |
 
 - `P...` は対象関数のパラメータ型に対応する variadic generics
 - `Instance` は `self` の具体型 (instance methods のみ)
@@ -177,7 +219,7 @@ func f(_ x: Int) -> Int {
 }
 ```
 
-`around` では元の body をネスト関数 `__proceed()` に包んでアドバイスクロージャに渡します。`after` は `defer` ブロックとして展開されます。`throws` 関数で `afterThrowing` が指定されている場合は `do-catch` が生成されます。
+元の body は IIFE (Immediately Invoked Function Expression) -- 定義と呼び出しを一度に行うクロージャ (`{ ... }()`) -- でラップされます。これにより戻り値をキャプチャしつつ、`self` を暗黙的に参照できます。`around` では元の body をネスト関数 `__proceed()` に包んでアドバイスクロージャに渡します。`after` は `defer` ブロックとして展開されます。`throws` 関数で `afterThrowing` が指定されている場合は `do-catch` が生成されます。`async` 関数では IIFE の代わりにネスト async 関数でラップし、`__proceed()` も `async throws` になります。
 
 ## プロジェクト構成
 
@@ -193,7 +235,6 @@ Tests/
 
 ## Limitations (v1)
 
-- `async` / `async throws` 関数は非対応
 - 対象関数自体のジェネリクスは非対応
 - `inout` / 可変長パラメータは非対応
 - 1 メソッドに 1 マクロ (Swift 言語の制約)
