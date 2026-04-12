@@ -14,8 +14,6 @@ struct FunctionDeclInfo {
     let returnTypeDescription: String
     /// Whether the return type is `Void` (or omitted, which is equivalent).
     let isVoid: Bool
-    /// Whether the function itself has generic parameters.
-    let hasGenerics: Bool
     /// Whether any parameter is `inout` or variadic.
     let hasUnsupportedParameter: Bool
 }
@@ -54,8 +52,6 @@ enum FunctionDeclAnalyzer {
             isVoid = true
         }
 
-        let hasGenerics = decl.genericParameterClause != nil
-
         let hasUnsupportedParameter = params.contains { param in
             // inout or variadic parameters are not supported.
             if param.type.is(AttributedTypeSyntax.self) {
@@ -82,7 +78,6 @@ enum FunctionDeclAnalyzer {
             isStatic: isStatic,
             returnTypeDescription: returnTypeDescription,
             isVoid: isVoid,
-            hasGenerics: hasGenerics,
             hasUnsupportedParameter: hasUnsupportedParameter
         )
     }

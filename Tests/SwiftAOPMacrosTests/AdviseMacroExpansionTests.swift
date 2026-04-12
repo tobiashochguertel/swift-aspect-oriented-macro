@@ -1020,28 +1020,6 @@ struct AdviseMacroDiagnosticTests {
         )
     }
 
-    @Test("generic function")
-    func genericFunction() {
-        assertMacroExpansion(
-            """
-            class C {
-                @Advise(before: { (instance: C) in })
-                func f<T>(_ x: T) -> T { return x }
-            }
-            """,
-            expandedSource: """
-                class C {
-                    func f<T>(_ x: T) -> T { return x }
-                }
-                """,
-            diagnostics: [
-                DiagnosticSpec(
-                    message: "@Advise does not support generic functions in v1", line: 2, column: 5)
-            ],
-            macros: testMacros
-        )
-    }
-
     @Test("@Advise on static method")
     func adviseOnStaticMethod() {
         assertMacroExpansion(
@@ -1156,6 +1134,225 @@ struct AdviseMacroDiagnosticTests {
                     message: "@Advise does not support inout or variadic parameters",
                     line: 2, column: 5)
             ],
+            macros: testMacros
+        )
+    }
+}
+
+@Suite("Generic macro expansion")
+struct GenericMacroExpansionTests {
+
+    @Test("generic before only — single type parameter")
+    func genericBeforeOnlySingleTypeParam() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(before: { (instance: C, x: Any) in })
+                func f<T>(_ x: T) -> T { return x }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f<T>(_ x: T) -> T {
+                        let __before = { (instance: C, x: Any) in
+                        }
+                        __before(self, x)
+                        let __result: T = {
+                            return x
+                        }()
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("generic multiple type parameters")
+    func genericMultipleTypeParams() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(before: { (instance: C, x: Any, y: Any) in })
+                func f<T, U>(_ x: T, _ y: U) -> T { return x }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f<T, U>(_ x: T, _ y: U) -> T {
+                        let __before = { (instance: C, x: Any, y: Any) in
+                        }
+                        __before(self, x, y)
+                        let __result: T = {
+                            return x
+                        }()
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("generic with where clause")
+    func genericWithWhereClause() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(before: { (instance: C, x: Any) in })
+                func f<T>(_ x: T) -> T where T: Equatable { return x }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f<T>(_ x: T) -> T where T: Equatable {
+                        let __before = { (instance: C, x: Any) in
+                        }
+                        __before(self, x)
+                        let __result: T = {
+                            return x
+                        }()
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("generic with compound return type")
+    func genericCompoundReturnType() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(before: { (instance: C, x: Any) in })
+                func f<T>(_ x: T) -> [T] { return [x] }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f<T>(_ x: T) -> [T] {
+                        let __before = { (instance: C, x: Any) in
+                        }
+                        __before(self, x)
+                        let __result: [T] = {
+                            return [x]
+                        }()
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("generic Void — before only")
+    func genericVoidBeforeOnly() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(before: { (instance: C, x: Any) in })
+                func f<T>(_ x: T) { }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f<T>(_ x: T) {
+                        let __before = { (instance: C, x: Any) in
+                        }
+                        __before(self, x)
+                        ({
+
+                        })()
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("generic around — non-Void")
+    func genericAroundNonVoid() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(
+                    around: { (instance: C, x: Any, proceed: () throws -> Any) throws -> Any in
+                        return try proceed()
+                    }
+                )
+                func f<T>(_ x: T) throws -> T { return x }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f<T>(_ x: T) throws -> T {
+                        let __around = { (instance: C, x: Any, proceed: () throws -> Any) throws -> Any in
+                            return try proceed()
+                        }
+                        func __proceed() throws -> Any {
+
+                            return x
+                        }
+                        let __rawResult = try __around(self, x, __proceed)
+                        let __result = __rawResult as! T
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("generic async before — single type parameter")
+    func genericAsyncBeforeSingleTypeParam() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(before: { (instance: C, x: Any) in })
+                func f<T>(_ x: T) async -> T { return x }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f<T>(_ x: T) async -> T {
+                        let __before = { (instance: C, x: Any) in
+                        }
+                        __before(self, x)
+                        func __body() async -> T {
+                            return x
+                        }
+                        let __result: T = await __body()
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("@AdviseFunction generic — static method")
+    func adviseFunctionGenericStaticMethod() {
+        assertMacroExpansion(
+            """
+            enum E {
+                @AdviseFunction(before: { (x: Any) in })
+                static func f<T>(_ x: T) -> T { return x }
+            }
+            """,
+            expandedSource: """
+                enum E {
+                    static func f<T>(_ x: T) -> T {
+                        let __before = { (x: Any) in
+                        }
+                        __before(x)
+                        let __result: T = {
+                            return x
+                        }()
+                        return __result
+                    }
+                }
+                """,
             macros: testMacros
         )
     }

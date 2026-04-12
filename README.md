@@ -159,6 +159,25 @@ final class AsyncUserRepository {
 
 For `around`, the `proceed` closure becomes `async throws` and must be awaited. The same `around:` label is used -- the compiler selects the correct overload from the closure type.
 
+### Generic functions
+
+Generic functions are supported. Use `Any` for generic-typed parameters in advice closures, since the type parameter (e.g. `T`) is not in scope at the attribute site.
+
+```swift
+final class Repository {
+    @Advise(
+        before: { (instance: Repository, value: Any) in
+            print("[LOG] save(\(value))")
+        }
+    )
+    func save<T>(_ value: T) -> T {
+        // ...
+    }
+}
+```
+
+The return type is preserved -- calling `save(42)` returns `Int`, not `Any`. For `around` advice, the result is cast back via `as! T` inside the expanded body.
+
 ```swift
 final class AsyncAPIClient {
     @Advise(
@@ -233,7 +252,6 @@ Tests/
 
 ## Limitations (v1)
 
-- Generic functions (on the target side) are not supported
 - `inout` / variadic parameters are not supported
 - Only one body macro per method (Swift language constraint)
 - `around`'s `proceed` return value and `afterReturning`'s `result` are `Any` (cast as needed)

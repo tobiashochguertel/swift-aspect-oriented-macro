@@ -70,11 +70,6 @@ enum AdviseExpander {
 
         let info = FunctionDeclAnalyzer.analyze(funcDecl)
 
-        if info.hasGenerics {
-            context.diagnose(
-                Diagnostic(node: Syntax(node), message: AdviseDiagnostic.unsupportedGenerics))
-            return []
-        }
         if info.hasUnsupportedParameter {
             context.diagnose(
                 Diagnostic(node: Syntax(node), message: AdviseDiagnostic.unsupportedParameter))

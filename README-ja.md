@@ -163,6 +163,25 @@ final class AsyncUserRepository {
 
 `around` では `proceed` クロージャが `async throws` になり、`await` が必要です。同じ `around:` ラベルを使い、コンパイラがクロージャの型からオーバーロードを自動選択します。
 
+### ジェネリック関数
+
+ジェネリック関数に対応しています。型パラメータ（例: `T`）はアトリビュートのスコープ外のため、アドバイスクロージャではジェネリック型のパラメータに `Any` を使います。
+
+```swift
+final class Repository {
+    @Advise(
+        before: { (instance: Repository, value: Any) in
+            print("[LOG] save(\(value))")
+        }
+    )
+    func save<T>(_ value: T) -> T {
+        // ...
+    }
+}
+```
+
+戻り値の型は保持されます -- `save(42)` は `Any` ではなく `Int` を返します。`around` アドバイスでは、展開後の本体内で `as! T` により元の型にキャストされます。
+
 ```swift
 final class AsyncAPIClient {
     @Advise(
@@ -237,7 +256,6 @@ Tests/
 
 ## Limitations (v1)
 
-- 対象関数自体のジェネリクスは非対応
 - `inout` / 可変長パラメータは非対応
 - 1 メソッドに 1 マクロ (Swift 言語の制約)
 - `around` の `proceed` 戻り値と `afterReturning` の `result` は `Any` (型キャストが必要)
