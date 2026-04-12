@@ -35,7 +35,7 @@ import SwiftAOP
 
 final class Greeter {
     @Advise(
-        before: { (name: String, instance: Greeter) in
+        before: { (instance: Greeter, name: String) in
             print("[before] greeting \(name)")
         }
     )
@@ -56,20 +56,20 @@ print(g.greet("World"))
 
 ### インスタンスメソッド: `@Advise`
 
-クロージャの引数に関数パラメータと `instance` (`self` を受け取る) を列挙します。
+クロージャの引数に `instance` (`self` を受け取る) を先頭に、続けて関数パラメータを列挙します。
 
 ```swift
 import SwiftAOP
 
 final class UserRepository {
     @Advise(
-        before: { (id: Int, instance: UserRepository) in
+        before: { (instance: UserRepository, id: Int) in
             print("[LOG] findUser(byID: \(id))")
         },
-        afterReturning: { (id: Int, instance: UserRepository, result: Any) in
+        afterReturning: { (instance: UserRepository, id: Int, result: Any) in
             print("[LOG] returned \(result)")
         },
-        afterThrowing: { (id: Int, instance: UserRepository, error: any Error) in
+        afterThrowing: { (instance: UserRepository, id: Int, error: any Error) in
             print("[LOG] threw \(error)")
         }
     )
@@ -103,7 +103,7 @@ enum MathUtils {
 ```swift
 final class APIClient {
     @Advise(
-        around: { (path: String, instance: APIClient, proceed: () throws -> Any) throws -> Any in
+        around: { (instance: APIClient, path: String, proceed: () throws -> Any) throws -> Any in
             for attempt in 1...3 {
                 do { return try proceed() }
                 catch { if attempt == 3 { throw error } }
@@ -124,7 +124,7 @@ import Foundation
 
 final class DataService {
     @Advise(
-        around: { (url: URL, instance: DataService, proceed: () throws -> Any) throws -> Any in
+        around: { (instance: DataService, url: URL, proceed: () throws -> Any) throws -> Any in
             let start = CFAbsoluteTimeGetCurrent()
             defer {
                 let elapsed = CFAbsoluteTimeGetCurrent() - start
@@ -143,11 +143,11 @@ final class DataService {
 
 | Advice | クロージャシグネチャ | 実行タイミング |
 |---|---|---|
-| `before` | `(P..., Instance) -> Void` | 本体実行前 |
-| `afterReturning` | `(P..., Instance, Any) -> Void` | 正常終了後 (`result` は `Any`) |
-| `afterThrowing` | `(P..., Instance, any Error) -> Void` | throw 後 |
-| `after` | `(P..., Instance) -> Void` | 正常/異常を問わず必ず (`defer` として展開) |
-| `around` | `(P..., Instance, () throws -> Any) throws -> Any` | 本体をラップ (`proceed` で実行) |
+| `before` | `(Instance, P...) -> Void` | 本体実行前 |
+| `afterReturning` | `(Instance, P..., Any) -> Void` | 正常終了後 (`result` は `Any`) |
+| `afterThrowing` | `(Instance, P..., any Error) -> Void` | throw 後 |
+| `after` | `(Instance, P...) -> Void` | 正常/異常を問わず必ず (`defer` として展開) |
+| `around` | `(Instance, P..., () throws -> Any) throws -> Any` | 本体をラップ (`proceed` で実行) |
 
 - `P...` は対象関数のパラメータ型に対応する variadic generics
 - `Instance` は `self` の具体型 (instance methods のみ)
@@ -160,7 +160,7 @@ final class DataService {
 `@Advise` は `BodyMacro` であり、コンパイル時に関数 body を **置換** します。例えば:
 
 ```swift
-@Advise(before: { (x: Int, instance: C) in print(x) })
+@Advise(before: { (instance: C, x: Int) in print(x) })
 func f(_ x: Int) -> Int { return x * 2 }
 ```
 
@@ -168,8 +168,8 @@ func f(_ x: Int) -> Int { return x * 2 }
 
 ```swift
 func f(_ x: Int) -> Int {
-    let __before = { (x: Int, instance: C) in print(x) }
-    __before(x, self)
+    let __before = { (instance: C, x: Int) in print(x) }
+    __before(self, x)
     let __result: Int = {
         return x * 2
     }()

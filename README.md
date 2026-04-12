@@ -35,7 +35,7 @@ import SwiftAOP
 
 final class Greeter {
     @Advise(
-import SwiftAspectOrientedMacro { (name: String, instance: Greeter) in
+        before: { (instance: Greeter, name: String) in
             print("[before] greeting \(name)")
         }
     )
@@ -56,18 +56,18 @@ Closure parameter types must be written explicitly so the compiler can infer the
 
 ### Instance methods: `@Advise`
 
-List the function parameters followed by `instance` (which receives `self`) in each advice closure.
+List `instance` (which receives `self`) first, followed by the function parameters in each advice closure.
 
 ```swift
 final class UserRepository {
     @Advise(
-        before: { (id: Int, instance: UserRepository) in
+        before: { (instance: UserRepository, id: Int) in
             print("[LOG] findUser(byID: \(id))")
         },
-        afterReturning: { (id: Int, instance: UserRepository, result: Any) in
+        afterReturning: { (instance: UserRepository, id: Int, result: Any) in
             print("[LOG] returned \(result)")
         },
-        afterThrowing: { (id: Int, instance: UserRepository, error: any Error) in
+        afterThrowing: { (instance: UserRepository, id: Int, error: any Error) in
             print("[LOG] threw \(error)")
         }
     )
@@ -101,7 +101,7 @@ The `proceed` closure wraps the original method body. Call it to execute, skip i
 ```swift
 final class APIClient {
     @Advise(
-        around: { (path: String, instance: APIClient, proceed: () throws -> Any) throws -> Any in
+        around: { (instance: APIClient, path: String, proceed: () throws -> Any) throws -> Any in
             for attempt in 1...3 {
                 do { return try proceed() }
                 catch { if attempt == 3 { throw error } }
@@ -120,7 +120,7 @@ final class APIClient {
 ```swift
 final class DataService {
     @Advise(
-        around: { (url: URL, instance: DataService, proceed: () throws -> Any) throws -> Any in
+        around: { (instance: DataService, url: URL, proceed: () throws -> Any) throws -> Any in
             let start = CFAbsoluteTimeGetCurrent()
             defer {
                 let elapsed = CFAbsoluteTimeGetCurrent() - start
@@ -139,11 +139,11 @@ final class DataService {
 
 | Advice | Closure signature | When it runs |
 |---|---|---|
-| `before` | `(P..., Instance) -> Void` | Before the body executes |
-| `afterReturning` | `(P..., Instance, Any) -> Void` | After normal return (`result` is `Any`) |
-| `afterThrowing` | `(P..., Instance, any Error) -> Void` | After a throw |
-| `after` | `(P..., Instance) -> Void` | Always, success or failure (emitted as `defer`) |
-| `around` | `(P..., Instance, () throws -> Any) throws -> Any` | Wraps the body; call `proceed` to execute |
+| `before` | `(Instance, P...) -> Void` | Before the body executes |
+| `afterReturning` | `(Instance, P..., Any) -> Void` | After normal return (`result` is `Any`) |
+| `afterThrowing` | `(Instance, P..., any Error) -> Void` | After a throw |
+| `after` | `(Instance, P...) -> Void` | Always, success or failure (emitted as `defer`) |
+| `around` | `(Instance, P..., () throws -> Any) throws -> Any` | Wraps the body; call `proceed` to execute |
 
 - `P...` maps to the target function's parameter types via variadic generics
 - `Instance` is the concrete type of `self` (instance methods only)
@@ -156,7 +156,7 @@ final class DataService {
 The `@Advise` macro is a `BodyMacro` that **replaces** the function body at compile time. For a method like:
 
 ```swift
-@Advise(before: { (x: Int, instance: C) in print(x) })
+@Advise(before: { (instance: C, x: Int) in print(x) })
 func f(_ x: Int) -> Int { return x * 2 }
 ```
 
@@ -164,8 +164,8 @@ The macro expands roughly to:
 
 ```swift
 func f(_ x: Int) -> Int {
-    let __before = { (x: Int, instance: C) in print(x) }
-    __before(x, self)
+    let __before = { (instance: C, x: Int) in print(x) }
+    __before(self, x)
     let __result: Int = {
         return x * 2
     }()
