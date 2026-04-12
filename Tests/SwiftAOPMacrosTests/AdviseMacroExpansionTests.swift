@@ -306,6 +306,442 @@ struct AdviseMacroExpansionTests {
         )
     }
 
+    // MARK: - @AdviseFunction expansion tests
+
+    @Test("@AdviseFunction — afterReturning non-Void")
+    func adviseFunctionAfterReturning() {
+        assertMacroExpansion(
+            """
+            enum E {
+                @AdviseFunction(afterReturning: { (x: Int, result: Any) in })
+                static func f(_ x: Int) -> String { return "" }
+            }
+            """,
+            expandedSource: """
+                enum E {
+                    static func f(_ x: Int) -> String {
+                        let __afterReturning = { (x: Int, result: Any) in
+                        }
+                        let __result: String = {
+                            return ""
+                        }()
+                        __afterReturning(x, __result as Any)
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("@AdviseFunction — afterThrowing + after on throws")
+    func adviseFunctionAfterThrowingAndAfter() {
+        assertMacroExpansion(
+            """
+            enum E {
+                @AdviseFunction(
+                    afterThrowing: { (error: any Error) in },
+                    after: { () in }
+                )
+                static func f() throws { }
+            }
+            """,
+            expandedSource: """
+                enum E {
+                    static func f() throws {
+                        let __afterThrowing = { (error: any Error) in
+                        }
+                        let __after = { () in
+                        }
+                        defer {
+                            __after()
+                        }
+                        do {
+                            try ({
+                            })()
+                        } catch {
+                            __afterThrowing(error)
+                            throw error
+                        }
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("@AdviseFunction — after only")
+    func adviseFunctionAfterOnly() {
+        assertMacroExpansion(
+            """
+            enum E {
+                @AdviseFunction(after: { () in })
+                static func f() { }
+            }
+            """,
+            expandedSource: """
+                enum E {
+                    static func f() {
+                        let __after = { () in
+                        }
+                        defer {
+                            __after()
+                        }
+                        ({
+                        })()
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("@AdviseFunction — around non-Void throws")
+    func adviseFunctionAroundNonVoidThrows() {
+        assertMacroExpansion(
+            """
+            enum E {
+                @AdviseFunction(
+                    around: { (x: Int, proceed: () throws -> Any) throws -> Any in
+                        return try proceed()
+                    }
+                )
+                static func f(_ x: Int) throws -> Int { return x }
+            }
+            """,
+            expandedSource: """
+                enum E {
+                    static func f(_ x: Int) throws -> Int {
+                        let __around = { (x: Int, proceed: () throws -> Any) throws -> Any in
+                            return try proceed()
+                        }
+                        func __proceed() throws -> Any {
+                            return x
+                        }
+                        let __rawResult = try __around(x, __proceed)
+                        let __result = __rawResult as! Int
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("@AdviseFunction — around Void")
+    func adviseFunctionAroundVoid() {
+        assertMacroExpansion(
+            """
+            enum E {
+                @AdviseFunction(
+                    around: { (proceed: () throws -> Any) throws -> Any in
+                        try proceed()
+                    }
+                )
+                static func f() throws { }
+            }
+            """,
+            expandedSource: """
+                enum E {
+                    static func f() throws {
+                        let __around = { (proceed: () throws -> Any) throws -> Any in
+                            try proceed()
+                        }
+                        func __proceed() throws -> Any {
+                        }
+                        _ = try __around(__proceed)
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("@AdviseFunction — multiple params correct order")
+    func adviseFunctionMultipleParams() {
+        assertMacroExpansion(
+            """
+            enum E {
+                @AdviseFunction(before: { (a: Int, b: String) in })
+                static func f(_ a: Int, _ b: String) -> Int { return 0 }
+            }
+            """,
+            expandedSource: """
+                enum E {
+                    static func f(_ a: Int, _ b: String) -> Int {
+                        let __before = { (a: Int, b: String) in
+                        }
+                        __before(a, b)
+                        let __result: Int = {
+                            return 0
+                        }()
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("@AdviseFunction — non-throws around uses try!")
+    func adviseFunctionNonThrowsAround() {
+        assertMacroExpansion(
+            """
+            enum E {
+                @AdviseFunction(
+                    around: { (proceed: () throws -> Any) throws -> Any in
+                        return try proceed()
+                    }
+                )
+                static func f() -> Int { return 1 }
+            }
+            """,
+            expandedSource: """
+                enum E {
+                    static func f() -> Int {
+                        let __around = { (proceed: () throws -> Any) throws -> Any in
+                            return try proceed()
+                        }
+                        func __proceed() throws -> Any {
+                            return 1
+                        }
+                        let __rawResult = try! __around(__proceed)
+                        let __result = __rawResult as! Int
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    // MARK: - Advice combination tests
+
+    @Test("before + afterReturning — non-Void")
+    func beforeAndAfterReturningNonVoid() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(
+                    before: { (instance: C, x: Int) in },
+                    afterReturning: { (instance: C, x: Int, result: Any) in }
+                )
+                func f(_ x: Int) -> Int { return x }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f(_ x: Int) -> Int {
+                        let __before = { (instance: C, x: Int) in
+                        }
+                        let __afterReturning = { (instance: C, x: Int, result: Any) in
+                        }
+                        __before(self, x)
+                        let __result: Int = {
+                            return x
+                        }()
+                        __afterReturning(self, x, __result as Any)
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("before + around — non-Void throws")
+    func beforeAndAround() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(
+                    before: { (instance: C) in },
+                    around: { (instance: C, proceed: () throws -> Any) throws -> Any in
+                        return try proceed()
+                    }
+                )
+                func f() throws -> Int { return 1 }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f() throws -> Int {
+                        let __before = { (instance: C) in
+                        }
+                        let __around = { (instance: C, proceed: () throws -> Any) throws -> Any in
+                            return try proceed()
+                        }
+                        __before(self)
+                        func __proceed() throws -> Any {
+                            return 1
+                        }
+                        let __rawResult = try __around(self, __proceed)
+                        let __result = __rawResult as! Int
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("around + afterReturning — non-Void throws")
+    func aroundAndAfterReturning() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(
+                    afterReturning: { (instance: C, result: Any) in },
+                    around: { (instance: C, proceed: () throws -> Any) throws -> Any in
+                        return try proceed()
+                    }
+                )
+                func f() throws -> Int { return 1 }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f() throws -> Int {
+                        let __afterReturning = { (instance: C, result: Any) in
+                        }
+                        let __around = { (instance: C, proceed: () throws -> Any) throws -> Any in
+                            return try proceed()
+                        }
+                        func __proceed() throws -> Any {
+                            return 1
+                        }
+                        let __rawResult = try __around(self, __proceed)
+                        let __result = __rawResult as! Int
+                        __afterReturning(self, __result as Any)
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("before + afterThrowing + after — non-Void throws")
+    func beforeAfterThrowingAfterNonVoidThrows() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(
+                    before: { (instance: C, x: Int) in },
+                    afterThrowing: { (instance: C, x: Int, error: any Error) in },
+                    after: { (instance: C, x: Int) in }
+                )
+                func f(_ x: Int) throws -> Int { return x }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f(_ x: Int) throws -> Int {
+                        let __before = { (instance: C, x: Int) in
+                        }
+                        let __afterThrowing = { (instance: C, x: Int, error: any Error) in
+                        }
+                        let __after = { (instance: C, x: Int) in
+                        }
+                        defer {
+                            __after(self, x)
+                        }
+                        do {
+                            __before(self, x)
+                            let __result: Int = try {
+                                return x
+                            }()
+                            return __result
+                        } catch {
+                            __afterThrowing(self, x, error)
+                            throw error
+                        }
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("afterThrowing on non-throws function — no do-catch")
+    func afterThrowingOnNonThrows() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(afterThrowing: { (instance: C, error: any Error) in })
+                func f() -> Int { return 1 }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f() -> Int {
+                        let __afterThrowing = { (instance: C, error: any Error) in
+                        }
+                        let __result: Int = {
+                            return 1
+                        }()
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    // MARK: - Return type variation tests
+
+    @Test("Optional return type")
+    func optionalReturnType() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(before: { (instance: C) in })
+                func f() -> Int? { return nil }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f() -> Int? {
+                        let __before = { (instance: C) in
+                        }
+                        __before(self)
+                        let __result: Int? = {
+                            return nil
+                        }()
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("Tuple return type")
+    func tupleReturnType() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(before: { (instance: C) in })
+                func f() -> (Int, String) { return (1, "") }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f() -> (Int, String) {
+                        let __before = { (instance: C) in
+                        }
+                        __before(self)
+                        let __result: (Int, String) = {
+                            return (1, "")
+                        }()
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
     @Test("Uses internal parameter name (secondName)")
     func usesInternalParameterName() {
         assertMacroExpansion(
@@ -422,6 +858,99 @@ struct AdviseMacroDiagnosticTests {
                         "@Advise cannot be attached to static/class methods or free functions. Use @AdviseFunction instead",
                     line: 2, column: 5
                 )
+            ],
+            macros: testMacros
+        )
+    }
+
+    @Test("@Advise on class method")
+    func adviseOnClassMethod() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(before: { (instance: C) in })
+                class func f() { }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    class func f() { }
+                }
+                """,
+            diagnostics: [
+                DiagnosticSpec(
+                    message:
+                        "@Advise cannot be attached to static/class methods or free functions. Use @AdviseFunction instead",
+                    line: 2, column: 5
+                )
+            ],
+            macros: testMacros
+        )
+    }
+
+    @Test("function without body")
+    func missingBody() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(before: { (instance: C) in })
+                func f()
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f()
+                }
+                """,
+            diagnostics: [
+                DiagnosticSpec(
+                    message: "@Advise requires a function body", line: 2, column: 5)
+            ],
+            macros: testMacros
+        )
+    }
+
+    @Test("inout parameter")
+    func inoutParameter() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(before: { (instance: C, x: Int) in })
+                func f(_ x: inout Int) { x += 1 }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f(_ x: inout Int) { x += 1 }
+                }
+                """,
+            diagnostics: [
+                DiagnosticSpec(
+                    message: "@Advise does not support inout or variadic parameters",
+                    line: 2, column: 5)
+            ],
+            macros: testMacros
+        )
+    }
+
+    @Test("variadic parameter")
+    func variadicParameter() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(before: { (instance: C) in })
+                func f(_ values: Int...) { }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f(_ values: Int...) { }
+                }
+                """,
+            diagnostics: [
+                DiagnosticSpec(
+                    message: "@Advise does not support inout or variadic parameters",
+                    line: 2, column: 5)
             ],
             macros: testMacros
         )
