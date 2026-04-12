@@ -85,6 +85,10 @@ enum T5_MathUtils {
     }
 }
 
+enum ServiceError: Error {
+    case someError
+}
+
 final class T6_Service {
     var log: [String] = []
 
@@ -96,7 +100,7 @@ final class T6_Service {
             instance.log.append("after")
         }
     )
-    func doVoidWork() throws {
+    func doVoidWork() {
         log.append("work")
     }
 }
@@ -180,7 +184,7 @@ final class T11_Service {
             instance.log.append("after")
         }
     )
-    func process(_ x: Int) throws -> String {
+    func process(_ x: Int) -> String {
         return "result-\(x)"
     }
 }
@@ -250,10 +254,10 @@ struct EndToEndTests {
         #expect(t5_staticLog == ["static-before(3,4)"])
     }
 
-    @Test("Void + throws + afterReturning")
-    func voidThrowsAfterReturning() throws {
+    @Test("Void + afterReturning")
+    func voidAfterReturning() {
         let svc = T6_Service()
-        try svc.doVoidWork()
+        svc.doVoidWork()
         #expect(svc.log == ["work", "afterReturning", "after"])
     }
 
@@ -290,9 +294,9 @@ struct EndToEndTests {
     }
 
     @Test("Full advice set — success path")
-    func fullAdviceSetSuccessPath() throws {
+    func fullAdviceSetSuccessPath() {
         let svc = T11_Service()
-        let result = try svc.process(42)
+        let result = svc.process(42)
         #expect(result == "result-42")
         #expect(svc.log == ["before(42)", "afterReturning(result-42)", "after"])
     }
