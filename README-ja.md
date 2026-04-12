@@ -254,7 +254,7 @@ Tests/
   SwiftAOPMacrosTests/  -- マクロ展開 + 診断テスト (assertMacroExpansion)
 ```
 
-## Limitations (v1)
+## Limitations
 
 - `inout` / 可変長パラメータは非対応
 - 1 メソッドに 1 マクロ (Swift 言語の制約)
