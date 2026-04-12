@@ -1,6 +1,5 @@
 import SwiftCompilerPlugin
 import SwiftSyntaxMacros
-import SwiftAOPMacroCore
 
 @main
 struct SwiftAOPMacrosPlugin: CompilerPlugin {

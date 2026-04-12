@@ -1,7 +1,7 @@
 import XCTest
 import SwiftSyntaxMacros
 import SwiftSyntaxMacrosTestSupport
-import SwiftAOPMacroCore
+import SwiftAOPMacros
 
 private let testMacros: [String: any Macro.Type] = [
     "Advise": AdviseMacro.self,
