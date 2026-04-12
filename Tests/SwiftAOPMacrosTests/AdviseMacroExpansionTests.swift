@@ -220,6 +220,64 @@ struct AdviseMacroExpansionTests {
         )
     }
 
+    @Test("after only — non-Void")
+    func afterOnlyNonVoid() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(after: { (instance: C) in })
+                func f() -> Int { return 1 }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f() -> Int {
+                        let __after = { (instance: C) in
+                        }
+                        defer {
+                            __after(self)
+                        }
+                        let __result: Int = {
+                            return 1
+                        }()
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("afterThrowing only — throws function")
+    func afterThrowingOnlyOnThrowsFunction() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(afterThrowing: { (instance: C, error: any Error) in })
+                func f() throws -> Int { return 1 }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f() throws -> Int {
+                        let __afterThrowing = { (instance: C, error: any Error) in
+                        }
+                        do {
+                            let __result: Int = try {
+                                return 1
+                            }()
+                            return __result
+                        } catch {
+                            __afterThrowing(self, error)
+                            throw error
+                        }
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
     @Test("@AdviseFunction — static method")
     func adviseFunctionStaticMethod() {
         assertMacroExpansion(
@@ -621,6 +679,84 @@ struct AdviseMacroExpansionTests {
         )
     }
 
+    @Test("around + after — non-Void throws")
+    func aroundAndAfter() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(
+                    after: { (instance: C) in },
+                    around: { (instance: C, proceed: () throws -> Any) throws -> Any in
+                        return try proceed()
+                    }
+                )
+                func f() throws -> Int { return 1 }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f() throws -> Int {
+                        let __after = { (instance: C) in
+                        }
+                        let __around = { (instance: C, proceed: () throws -> Any) throws -> Any in
+                            return try proceed()
+                        }
+                        defer {
+                            __after(self)
+                        }
+                        func __proceed() throws -> Any {
+                            return 1
+                        }
+                        let __rawResult = try __around(self, __proceed)
+                        let __result = __rawResult as! Int
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("around + afterThrowing — non-Void throws")
+    func aroundAndAfterThrowing() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(
+                    afterThrowing: { (instance: C, error: any Error) in },
+                    around: { (instance: C, proceed: () throws -> Any) throws -> Any in
+                        return try proceed()
+                    }
+                )
+                func f() throws -> Int { return 1 }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f() throws -> Int {
+                        let __afterThrowing = { (instance: C, error: any Error) in
+                        }
+                        let __around = { (instance: C, proceed: () throws -> Any) throws -> Any in
+                            return try proceed()
+                        }
+                        do {
+                            func __proceed() throws -> Any {
+                                return 1
+                            }
+                            let __rawResult = try __around(self, __proceed)
+                            let __result = __rawResult as! Int
+                            return __result
+                        } catch {
+                            __afterThrowing(self, error)
+                            throw error
+                        }
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
     @Test("before + afterThrowing + after — non-Void throws")
     func beforeAfterThrowingAfterNonVoidThrows() {
         assertMacroExpansion(
@@ -985,6 +1121,102 @@ struct AsyncAdviseMacroExpansionTests {
                         }
                         let __result: Int = await __body()
                         return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("async afterReturning only — non-Void")
+    func asyncAfterReturningOnlyNonVoid() {
+        assertMacroExpansion(
+            """
+            class C {
+                @Advise(afterReturning: { (instance: C, x: Int, result: Any) in })
+                func f(_ x: Int) async -> String { return "" }
+            }
+            """,
+            expandedSource: """
+                class C {
+                    func f(_ x: Int) async -> String {
+                        let __afterReturning = { (instance: C, x: Int, result: Any) in
+                        }
+                        func __body() async -> String {
+                            return ""
+                        }
+                        let __result: String = await __body()
+                        __afterReturning(self, x, __result as Any)
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("@AdviseFunction async around — non-Void throws")
+    func adviseFunctionAsyncAroundNonVoidThrows() {
+        assertMacroExpansion(
+            """
+            enum E {
+                @AdviseFunction(
+                    around: { (x: Int, proceed: () async throws -> Any) async throws -> Any in
+                        return try await proceed()
+                    }
+                )
+                static func f(_ x: Int) async throws -> Int { return x }
+            }
+            """,
+            expandedSource: """
+                enum E {
+                    static func f(_ x: Int) async throws -> Int {
+                        let __around = { (x: Int, proceed: () async throws -> Any) async throws -> Any in
+                            return try await proceed()
+                        }
+                        func __proceed() async throws -> Any {
+                            return x
+                        }
+                        let __rawResult = try await __around(x, __proceed)
+                        let __result = __rawResult as! Int
+                        return __result
+                    }
+                }
+                """,
+            macros: testMacros
+        )
+    }
+
+    @Test("@AdviseFunction async afterThrowing + after — async throws")
+    func adviseFunctionAsyncAfterThrowingAndAfter() {
+        assertMacroExpansion(
+            """
+            enum E {
+                @AdviseFunction(
+                    afterThrowing: { (error: any Error) in },
+                    after: { () in }
+                )
+                static func f() async throws { }
+            }
+            """,
+            expandedSource: """
+                enum E {
+                    static func f() async throws {
+                        let __afterThrowing = { (error: any Error) in
+                        }
+                        let __after = { () in
+                        }
+                        defer {
+                            __after()
+                        }
+                        do {
+                            func __body() async throws {
+                            }
+                            try await __body()
+                        } catch {
+                            __afterThrowing(error)
+                            throw error
+                        }
                     }
                 }
                 """,
