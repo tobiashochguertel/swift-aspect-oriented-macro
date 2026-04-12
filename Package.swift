@@ -3,7 +3,7 @@ import CompilerPluginSupport
 import PackageDescription
 
 let package = Package(
-    name: "SwiftAspectOrientedMacro",
+    name: "swift-aspect-oriented-macro",
     platforms: [
         .macOS(.v14),
         .iOS(.v17),
@@ -13,7 +13,7 @@ let package = Package(
     ],
     products: [
         .library(
-            name: "SwiftAspectOrientedMacro",
+            name: "swift-aspect-oriented-macro",
             targets: ["SwiftAspectOrientedMacro"]
         )
     ],

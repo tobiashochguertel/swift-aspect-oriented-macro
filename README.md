@@ -24,7 +24,7 @@ targets: [
     .target(
         name: "YourTarget",
         dependencies: [
-            .product(name: "SwiftAspectOrientedMacro", package: "SwiftAspectOrientedMacro"),
+            .product(name: "swift-aspect-oriented-macro", package: "swift-aspect-oriented-macro"),
         ]
     ),
 ]
