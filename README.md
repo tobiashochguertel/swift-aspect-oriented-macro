@@ -1,8 +1,10 @@
 # SwiftAspectOrientedMacro
 
-Swift 6 function body macro (`BodyMacro`) による Aspect-Oriented Programming ライブラリ。
+Aspect-Oriented Programming for Swift using function body macros (`BodyMacro`, SE-0415).
 
-メソッドに `@Advise` を付けてクロージャを渡すだけで、before / after / around 等のアドバイスを宣言的に挿入できます。引数は `[Any]` ではなく **variadic generics で具体型のまま** 受け取ります。
+Attach `@Advise` to a method, pass closure-based advice, and the macro weaves before / after / around logic at compile time. Parameters are received as **concretely-typed positional arguments** via variadic generics -- no `[Any]` arrays.
+
+> [Japanese version (README-ja.md)](README-ja.md)
 
 ## Requirements
 
@@ -30,7 +32,7 @@ targets: [
 
 ### Instance methods: `@Advise`
 
-クロージャの引数に関数パラメータと `instance` (`self`) を **明示的な型注釈付き** で列挙します。
+List the function parameters and `instance` (`self`) in the closure with **explicit type annotations**.
 
 ```swift
 import SwiftAOP
@@ -55,7 +57,7 @@ final class UserRepository {
 
 ### Static methods / free functions: `@AdviseFunction`
 
-`instance` パラメータなしで引数のみを受け取ります。
+Same as `@Advise` but without the `instance` parameter.
 
 ```swift
 enum MathUtils {
@@ -72,7 +74,7 @@ enum MathUtils {
 
 ### `around` advice
 
-元のメソッド本体を `proceed` クロージャとして受け取り、実行タイミングを制御できます。
+Receives the original method body as a `proceed` closure, giving you full control over execution.
 
 ```swift
 final class APIClient {
@@ -115,27 +117,27 @@ final class DataService {
 
 ## Advice types
 
-| Advice | Closure signature | Timing |
+| Advice | Closure signature | When it runs |
 |---|---|---|
-| `before` | `(P..., Instance) -> Void` | 本体実行前 |
-| `afterReturning` | `(P..., Instance, Any) -> Void` | 正常終了後 (`result` は `Any`) |
-| `afterThrowing` | `(P..., Instance, any Error) -> Void` | throw 後 |
-| `after` | `(P..., Instance) -> Void` | 正常/異常を問わず必ず (`defer`) |
-| `around` | `(P..., Instance, () throws -> Any) throws -> Any` | 本体をラップ (`proceed` で実行) |
+| `before` | `(P..., Instance) -> Void` | Before the body executes |
+| `afterReturning` | `(P..., Instance, Any) -> Void` | After normal return (`result` is `Any`) |
+| `afterThrowing` | `(P..., Instance, any Error) -> Void` | After a throw |
+| `after` | `(P..., Instance) -> Void` | Always, success or failure (`defer`) |
+| `around` | `(P..., Instance, () throws -> Any) throws -> Any` | Wraps the body (call `proceed` to execute) |
 
-- `P...` は対象関数のパラメータ型に対応する variadic generics
-- `Instance` は `self` の型 (instance methods のみ)
-- `@AdviseFunction` は `Instance` パラメータなし
-- 全クロージャ optional、少なくとも 1 つ必要
-- クロージャの型注釈は **必須** (variadic generics の型推論に必要)
+- `P...` maps to the target function's parameter types via variadic generics
+- `Instance` is the type of `self` (instance methods only)
+- `@AdviseFunction` omits the `Instance` parameter
+- All closures are optional; at least one must be provided
+- Explicit type annotations on closures are **required** for variadic generic inference
 
 ## Limitations (v1)
 
-- `async` / `async throws` 関数は非対応
-- 対象関数自体のジェネリクスは非対応
-- `inout` / 可変長パラメータは非対応
-- 1 メソッドに 1 マクロ (BodyMacro の仕様)
-- `around` の `proceed` 戻り値と `afterReturning` の `result` は `Any` (型キャストが必要)
+- `async` / `async throws` functions are not supported
+- Generic functions are not supported
+- `inout` / variadic parameters are not supported
+- Only one macro per method (BodyMacro constraint)
+- `around`'s `proceed` return value and `afterReturning`'s `result` are `Any` (cast as needed)
 
 ## Running Examples
 
