@@ -1,5 +1,7 @@
 # SwiftAspectOrientedMacro
 
+[![Test](https://github.com/0x0c/SwiftAspectOrientedMacro/actions/workflows/test.yml/badge.svg?event=push)](https://github.com/0x0c/SwiftAspectOrientedMacro/actions/workflows/test.yml)
+
 Swift の関数ボディマクロ (SE-0415 `BodyMacro`) によるコンパイル時アスペクト指向プログラミングライブラリ。
 
 メソッドに `@Advise` を付けてクロージャを渡すだけで、before / after / around 等のアドバイスをコンパイル時に織り込みます。関数引数は variadic generics (SE-0393) により **具体型のまま位置引数として** アドバイスクロージャに渡されます。`[Any]` 配列やパラメータの型消去はありません。
@@ -22,7 +24,7 @@ targets: [
     .target(
         name: "YourTarget",
         dependencies: [
-            .product(name: "SwiftAOP", package: "SwiftAspectOrientedMacro"),
+            .product(name: "SwiftAspectOrientedMacro", package: "SwiftAspectOrientedMacro"),
         ]
     ),
 ]
@@ -31,7 +33,7 @@ targets: [
 ## Quick start
 
 ```swift
-import SwiftAOP
+import SwiftAspectOrientedMacro
 
 final class Greeter {
     @Advise(
@@ -59,7 +61,7 @@ print(g.greet("World"))
 クロージャの引数に `instance` (`self` を受け取る) を先頭に、続けて関数パラメータを列挙します。
 
 ```swift
-import SwiftAOP
+import SwiftAspectOrientedMacro
 
 final class UserRepository {
     @Advise(
@@ -225,7 +227,7 @@ func f(_ x: Int) -> Int {
 
 ```
 Sources/
-  SwiftAOP/             -- 公開マクロ宣言 (@Advise, @AdviseFunction)
+  SwiftAspectOrientedMacro/  -- 公開マクロ宣言 (@Advise, @AdviseFunction)
   SwiftAOPMacros/       -- BodyMacro 実装 (compiler plugin)
 Examples/               -- 実行可能なサンプル (swift run SwiftAOPExamples)
 Tests/

@@ -1,5 +1,7 @@
 # SwiftAspectOrientedMacro
 
+[![Test](https://github.com/0x0c/SwiftAspectOrientedMacro/actions/workflows/test.yml/badge.svg?event=push)](https://github.com/0x0c/SwiftAspectOrientedMacro/actions/workflows/test.yml)
+
 Compile-time Aspect-Oriented Programming for Swift, powered by function body macros (SE-0415 `BodyMacro`).
 
 Attach `@Advise` to a method and pass closure-based advice. The macro rewrites the function body at compile time to weave in before / after / around logic. Function parameters are forwarded to advice closures as **concretely-typed positional arguments** via variadic generics (SE-0393) -- no `[Any]` arrays, no type erasure on parameters.
@@ -22,7 +24,7 @@ targets: [
     .target(
         name: "YourTarget",
         dependencies: [
-            .product(name: "SwiftAOP", package: "SwiftAspectOrientedMacro"),
+            .product(name: "SwiftAspectOrientedMacro", package: "SwiftAspectOrientedMacro"),
         ]
     ),
 ]
@@ -31,7 +33,7 @@ targets: [
 ## Quick start
 
 ```swift
-import SwiftAOP
+import SwiftAspectOrientedMacro
 
 final class Greeter {
     @Advise(
@@ -221,7 +223,7 @@ The original body is wrapped in an IIFE (Immediately Invoked Function Expression
 
 ```
 Sources/
-  SwiftAOP/             -- Public macro declarations (@Advise, @AdviseFunction)
+  SwiftAspectOrientedMacro/  -- Public macro declarations (@Advise, @AdviseFunction)
   SwiftAOPMacros/       -- BodyMacro implementation (compiler plugin)
 Examples/               -- Runnable examples (swift run SwiftAOPExamples)
 Tests/
