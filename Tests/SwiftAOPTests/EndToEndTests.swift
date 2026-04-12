@@ -1,5 +1,5 @@
 import Testing
-import SwiftAOP
+import SwiftAspectOrientedMacro
 
 enum TestError: Error, Equatable { case bang }
 

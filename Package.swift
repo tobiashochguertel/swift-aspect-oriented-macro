@@ -13,8 +13,8 @@ let package = Package(
     ],
     products: [
         .library(
-            name: "SwiftAOP",
-            targets: ["SwiftAOP"]
+            name: "SwiftAspectOrientedMacro",
+            targets: ["SwiftAspectOrientedMacro"]
         ),
     ],
     dependencies: [
@@ -31,17 +31,17 @@ let package = Package(
             ]
         ),
         .target(
-            name: "SwiftAOP",
+            name: "SwiftAspectOrientedMacro",
             dependencies: ["SwiftAOPMacros"]
         ),
         .executableTarget(
             name: "SwiftAOPExamples",
-            dependencies: ["SwiftAOP"],
+            dependencies: ["SwiftAspectOrientedMacro"],
             path: "Examples"
         ),
         .testTarget(
             name: "SwiftAOPTests",
-            dependencies: ["SwiftAOP"]
+            dependencies: ["SwiftAspectOrientedMacro"]
         ),
         .testTarget(
             name: "SwiftAOPMacrosTests",

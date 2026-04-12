@@ -6,7 +6,7 @@
 /// // On transient failure, retries up to 3 times before propagating the error.
 /// ```
 
-import SwiftAOP
+import SwiftAspectOrientedMacro
 import Foundation
 
 struct APIError: Error {

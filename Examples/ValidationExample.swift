@@ -6,7 +6,7 @@
 /// // Throws: ValidationError before the body executes
 /// ```
 
-import SwiftAOP
+import SwiftAspectOrientedMacro
 import Foundation
 
 struct ValidationError: Error, CustomStringConvertible {

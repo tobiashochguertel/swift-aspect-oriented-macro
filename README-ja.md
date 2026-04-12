@@ -1,10 +1,10 @@
 # SwiftAspectOrientedMacro
 
+Swift の関数ボディマクロ (SE-0415 `BodyMacro`) によるコンパイル時アスペクト指向プログラミングライブラリ。
+
+メソッドに `@Advise` を付けてクロージャを渡すだけで、before / after / around 等のアドバイスをコンパイル時に織り込みます。関数引数は variadic generics (SE-0393) により **具体型のまま位置引数として** アドバイスクロージャに渡されます。`[Any]` 配列やパラメータの型消去はありません。
+
 > [English version (README.md)](README.md)
-
-Swift 6 function body macro (`BodyMacro`) による Aspect-Oriented Programming ライブラリ。
-
-メソッドに `@Advise` を付けてクロージャを渡すだけで、before / after / around 等のアドバイスを宣言的に挿入できます。引数は `[Any]` ではなく **variadic generics で具体型のまま** 受け取ります。
 
 ## Requirements
 
@@ -28,11 +28,35 @@ targets: [
 ]
 ```
 
+## Quick start
+
+```swift
+import SwiftAOP
+
+final class Greeter {
+    @Advise(
+        before: { (name: String, instance: Greeter) in
+            print("[before] greeting \(name)")
+        }
+    )
+    func greet(_ name: String) -> String {
+        return "Hello, \(name)!"
+    }
+}
+
+let g = Greeter()
+print(g.greet("World"))
+// [before] greeting World
+// Hello, World!
+```
+
+クロージャの引数には **明示的な型注釈** が必要です。これによりコンパイラがマクロの variadic generic 型パラメータ (`each P`, `Instance`) を推論します。
+
 ## Usage
 
-### Instance methods: `@Advise`
+### インスタンスメソッド: `@Advise`
 
-クロージャの引数に関数パラメータと `instance` (`self`) を **明示的な型注釈付き** で列挙します。
+クロージャの引数に関数パラメータと `instance` (`self` を受け取る) を列挙します。
 
 ```swift
 import SwiftAOP
@@ -55,7 +79,7 @@ final class UserRepository {
 }
 ```
 
-### Static methods / free functions: `@AdviseFunction`
+### static メソッド / free function: `@AdviseFunction`
 
 `instance` パラメータなしで引数のみを受け取ります。
 
@@ -72,9 +96,9 @@ enum MathUtils {
 }
 ```
 
-### `around` advice
+### `around` -- リトライ
 
-元のメソッド本体を `proceed` クロージャとして受け取り、実行タイミングを制御できます。
+`proceed` クロージャが元のメソッド本体をラップしています。呼び出してそのまま実行、呼ばずにスキップ、複数回呼んでリトライが可能です。
 
 ```swift
 final class APIClient {
@@ -88,12 +112,12 @@ final class APIClient {
         }
     )
     func request(_ path: String) throws -> String {
-        // ...
+        // ネットワーク呼び出し
     }
 }
 ```
 
-### Performance measurement
+### `around` -- パフォーマンス計測
 
 ```swift
 import Foundation
@@ -115,43 +139,80 @@ final class DataService {
 }
 ```
 
-## Advice types
+## Advice 一覧
 
-| Advice | Closure signature | Timing |
+| Advice | クロージャシグネチャ | 実行タイミング |
 |---|---|---|
 | `before` | `(P..., Instance) -> Void` | 本体実行前 |
 | `afterReturning` | `(P..., Instance, Any) -> Void` | 正常終了後 (`result` は `Any`) |
 | `afterThrowing` | `(P..., Instance, any Error) -> Void` | throw 後 |
-| `after` | `(P..., Instance) -> Void` | 正常/異常を問わず必ず (`defer`) |
+| `after` | `(P..., Instance) -> Void` | 正常/異常を問わず必ず (`defer` として展開) |
 | `around` | `(P..., Instance, () throws -> Any) throws -> Any` | 本体をラップ (`proceed` で実行) |
 
 - `P...` は対象関数のパラメータ型に対応する variadic generics
-- `Instance` は `self` の型 (instance methods のみ)
+- `Instance` は `self` の具体型 (instance methods のみ)
 - `@AdviseFunction` は `Instance` パラメータなし
 - 全クロージャ optional、少なくとも 1 つ必要
 - クロージャの型注釈は **必須** (variadic generics の型推論に必要)
+
+## 仕組み
+
+`@Advise` は `BodyMacro` であり、コンパイル時に関数 body を **置換** します。例えば:
+
+```swift
+@Advise(before: { (x: Int, instance: C) in print(x) })
+func f(_ x: Int) -> Int { return x * 2 }
+```
+
+マクロ展開後は概ね以下のようになります:
+
+```swift
+func f(_ x: Int) -> Int {
+    let __before = { (x: Int, instance: C) in print(x) }
+    __before(x, self)
+    let __result: Int = {
+        return x * 2
+    }()
+    return __result
+}
+```
+
+`around` では元の body をネスト関数 `__proceed()` に包んでアドバイスクロージャに渡します。`after` は `defer` ブロックとして展開されます。`throws` 関数で `afterThrowing` が指定されている場合は `do-catch` が生成されます。
+
+## プロジェクト構成
+
+```
+Sources/
+  SwiftAOP/             -- 公開マクロ宣言 (@Advise, @AdviseFunction)
+  SwiftAOPMacros/       -- BodyMacro 実装 (compiler plugin)
+Examples/               -- 実行可能なサンプル (swift run SwiftAOPExamples)
+Tests/
+  SwiftAOPTests/        -- E2E テスト (Swift Testing)
+  SwiftAOPMacrosTests/  -- マクロ展開 + 診断テスト (assertMacroExpansion)
+```
 
 ## Limitations (v1)
 
 - `async` / `async throws` 関数は非対応
 - 対象関数自体のジェネリクスは非対応
 - `inout` / 可変長パラメータは非対応
-- 1 メソッドに 1 マクロ (BodyMacro の仕様)
+- 1 メソッドに 1 マクロ (Swift 言語の制約)
 - `around` の `proceed` 戻り値と `afterReturning` の `result` は `Any` (型キャストが必要)
 
-## Running Examples
+## サンプル実行
 
 ```bash
 swift run SwiftAOPExamples
 ```
 
-## Running Tests
+## テスト実行
 
 ```bash
 # Xcode
-# Cmd+U
+xcodebuild test -scheme SwiftAspectOrientedMacro
+# または Cmd+U
 
-# Command line (requires Xcode installed)
+# コマンドライン (Xcode が必要)
 swift test
 ```
 

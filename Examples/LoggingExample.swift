@@ -8,7 +8,7 @@
 /// //   [LOG] ← findUser(byID:) returned Optional(User(id: 42, name: "Alice"))
 /// ```
 
-import SwiftAOP
+import SwiftAspectOrientedMacro
 import Foundation
 
 struct User: Sendable {

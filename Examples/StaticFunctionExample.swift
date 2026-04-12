@@ -6,7 +6,7 @@
 /// //   [TRACE] factorial(5) = 120
 /// ```
 
-import SwiftAOP
+import SwiftAspectOrientedMacro
 
 enum MathUtils {
     @AdviseFunction(

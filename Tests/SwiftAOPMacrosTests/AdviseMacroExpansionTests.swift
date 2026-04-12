@@ -3,7 +3,7 @@ import SwiftSyntaxMacros
 import SwiftSyntaxMacrosTestSupport
 import SwiftAOPMacros
 
-private let testMacros: [String: any Macro.Type] = [
+nonisolated(unsafe) private let testMacros: [String: any Macro.Type] = [
     "Advise": AdviseMacro.self,
     "AdviseFunction": AdviseFunctionMacro.self,
 ]

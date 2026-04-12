@@ -1,10 +1,10 @@
 # SwiftAspectOrientedMacro
 
-Aspect-Oriented Programming for Swift using function body macros (`BodyMacro`, SE-0415).
+Compile-time Aspect-Oriented Programming for Swift, powered by function body macros (SE-0415 `BodyMacro`).
 
-Attach `@Advise` to a method, pass closure-based advice, and the macro weaves before / after / around logic at compile time. Parameters are received as **concretely-typed positional arguments** via variadic generics -- no `[Any]` arrays.
+Attach `@Advise` to a method and pass closure-based advice. The macro rewrites the function body at compile time to weave in before / after / around logic. Function parameters are forwarded to advice closures as **concretely-typed positional arguments** via variadic generics (SE-0393) -- no `[Any]` arrays, no type erasure on parameters.
 
-> [Japanese version (README-ja.md)](README-ja.md)
+> [Japanese / &#26085;&#26412;&#35486;&#29256; (README-ja.md)](README-ja.md)
 
 ## Requirements
 
@@ -28,15 +28,37 @@ targets: [
 ]
 ```
 
-## Usage
-
-### Instance methods: `@Advise`
-
-List the function parameters and `instance` (`self`) in the closure with **explicit type annotations**.
+## Quick start
 
 ```swift
 import SwiftAOP
 
+final class Greeter {
+    @Advise(
+import SwiftAspectOrientedMacro { (name: String, instance: Greeter) in
+            print("[before] greeting \(name)")
+        }
+    )
+    func greet(_ name: String) -> String {
+        return "Hello, \(name)!"
+    }
+}
+
+let g = Greeter()
+print(g.greet("World"))
+// [before] greeting World
+// Hello, World!
+```
+
+Closure parameter types must be written explicitly so the compiler can infer the macro's variadic generic type parameters (`each P` and `Instance`).
+
+## Usage
+
+### Instance methods: `@Advise`
+
+List the function parameters followed by `instance` (which receives `self`) in each advice closure.
+
+```swift
 final class UserRepository {
     @Advise(
         before: { (id: Int, instance: UserRepository) in
@@ -57,7 +79,7 @@ final class UserRepository {
 
 ### Static methods / free functions: `@AdviseFunction`
 
-Same as `@Advise` but without the `instance` parameter.
+Same shape but without the `instance` parameter.
 
 ```swift
 enum MathUtils {
@@ -72,9 +94,9 @@ enum MathUtils {
 }
 ```
 
-### `around` advice
+### `around` -- retry example
 
-Receives the original method body as a `proceed` closure, giving you full control over execution.
+The `proceed` closure wraps the original method body. Call it to execute, skip it to short-circuit, or call it multiple times for retry.
 
 ```swift
 final class APIClient {
@@ -88,16 +110,14 @@ final class APIClient {
         }
     )
     func request(_ path: String) throws -> String {
-        // ...
+        // network call
     }
 }
 ```
 
-### Performance measurement
+### `around` -- performance measurement
 
 ```swift
-import Foundation
-
 final class DataService {
     @Advise(
         around: { (url: URL, instance: DataService, proceed: () throws -> Any) throws -> Any in
@@ -122,36 +142,73 @@ final class DataService {
 | `before` | `(P..., Instance) -> Void` | Before the body executes |
 | `afterReturning` | `(P..., Instance, Any) -> Void` | After normal return (`result` is `Any`) |
 | `afterThrowing` | `(P..., Instance, any Error) -> Void` | After a throw |
-| `after` | `(P..., Instance) -> Void` | Always, success or failure (`defer`) |
-| `around` | `(P..., Instance, () throws -> Any) throws -> Any` | Wraps the body (call `proceed` to execute) |
+| `after` | `(P..., Instance) -> Void` | Always, success or failure (emitted as `defer`) |
+| `around` | `(P..., Instance, () throws -> Any) throws -> Any` | Wraps the body; call `proceed` to execute |
 
 - `P...` maps to the target function's parameter types via variadic generics
-- `Instance` is the type of `self` (instance methods only)
+- `Instance` is the concrete type of `self` (instance methods only)
 - `@AdviseFunction` omits the `Instance` parameter
 - All closures are optional; at least one must be provided
-- Explicit type annotations on closures are **required** for variadic generic inference
+- Explicit type annotations on closure parameters are **required** for type inference
+
+## How it works
+
+The `@Advise` macro is a `BodyMacro` that **replaces** the function body at compile time. For a method like:
+
+```swift
+@Advise(before: { (x: Int, instance: C) in print(x) })
+func f(_ x: Int) -> Int { return x * 2 }
+```
+
+The macro expands roughly to:
+
+```swift
+func f(_ x: Int) -> Int {
+    let __before = { (x: Int, instance: C) in print(x) }
+    __before(x, self)
+    let __result: Int = {
+        return x * 2
+    }()
+    return __result
+}
+```
+
+For `around`, the original body is wrapped in a nested function `__proceed()` and passed to the advice closure. For `after`, a `defer` block is emitted. For `throws` functions, a `do-catch` is generated when `afterThrowing` is present.
+
+## Project structure
+
+```
+Sources/
+  SwiftAOP/             -- Public macro declarations (@Advise, @AdviseFunction)
+  SwiftAOPMacros/       -- BodyMacro implementation (compiler plugin)
+Examples/               -- Runnable examples (swift run SwiftAOPExamples)
+Tests/
+  SwiftAOPTests/        -- E2E tests (Swift Testing)
+  SwiftAOPMacrosTests/  -- Macro expansion + diagnostic tests (assertMacroExpansion)
+```
 
 ## Limitations (v1)
 
 - `async` / `async throws` functions are not supported
-- Generic functions are not supported
+- Generic functions (on the target side) are not supported
 - `inout` / variadic parameters are not supported
-- Only one macro per method (BodyMacro constraint)
+- Only one body macro per method (Swift language constraint)
 - `around`'s `proceed` return value and `afterReturning`'s `result` are `Any` (cast as needed)
 
-## Running Examples
+## Running examples
 
 ```bash
 swift run SwiftAOPExamples
 ```
 
-## Running Tests
+## Running tests
 
 ```bash
 # Xcode
-# Cmd+U
+xcodebuild test -scheme SwiftAspectOrientedMacro
+# or Cmd+U in Xcode
 
-# Command line (requires Xcode installed)
+# Command line (requires Xcode)
 swift test
 ```
 

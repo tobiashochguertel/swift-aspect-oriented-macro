@@ -7,7 +7,7 @@
 /// //   [PERF] fetchData(from:) took 0.523s
 /// ```
 
-import SwiftAOP
+import SwiftAspectOrientedMacro
 import Foundation
 
 final class DataService {
