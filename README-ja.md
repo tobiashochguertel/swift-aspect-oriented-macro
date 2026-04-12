@@ -1,6 +1,6 @@
-# SwiftAspectOrientedMacro
+# swift-aspect-oriented-macro
 
-[![Test](https://github.com/0x0c/SwiftAspectOrientedMacro/actions/workflows/test.yml/badge.svg?event=push)](https://github.com/0x0c/SwiftAspectOrientedMacro/actions/workflows/test.yml)
+[![Test](https://github.com/0x0c/swift-aspect-oriented-macro/actions/workflows/test.yml/badge.svg?event=push)](https://github.com/0x0c/swift-aspect-oriented-macro/actions/workflows/test.yml)
 
 Swift の関数ボディマクロ (SE-0415 `BodyMacro`) によるコンパイル時アスペクト指向プログラミングライブラリ。
 
@@ -18,7 +18,7 @@ Swift の関数ボディマクロ (SE-0415 `BodyMacro`) によるコンパイル
 ```swift
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/akiramatsuda/SwiftAspectOrientedMacro.git", branch: "main"),
+    .package(url: "https://github.com/akiramatsuda/swift-aspect-oriented-macro.git", branch: "main"),
 ],
 targets: [
     .target(
@@ -270,7 +270,7 @@ swift run SwiftAOPExamples
 
 ```bash
 # Xcode
-xcodebuild test -scheme SwiftAspectOrientedMacro
+xcodebuild test -scheme swift-aspect-oriented-macro
 # または Cmd+U
 
 # コマンドライン (Xcode が必要)

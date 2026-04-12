@@ -1,6 +1,6 @@
-# SwiftAspectOrientedMacro
+# swift-aspect-oriented-macro
 
-[![Test](https://github.com/0x0c/SwiftAspectOrientedMacro/actions/workflows/test.yml/badge.svg?event=push)](https://github.com/0x0c/SwiftAspectOrientedMacro/actions/workflows/test.yml)
+[![Test](https://github.com/0x0c/swift-aspect-oriented-macro/actions/workflows/test.yml/badge.svg?event=push)](https://github.com/0x0c/swift-aspect-oriented-macro/actions/workflows/test.yml)
 
 Compile-time Aspect-Oriented Programming for Swift, powered by function body macros (SE-0415 `BodyMacro`).
 
@@ -18,7 +18,7 @@ Attach `@Advise` to a method and pass closure-based advice. The macro rewrites t
 ```swift
 // Package.swift
 dependencies: [
-    .package(url: "https://github.com/akiramatsuda/SwiftAspectOrientedMacro.git", branch: "main"),
+    .package(url: "https://github.com/akiramatsuda/swift-aspect-oriented-macro.git", branch: "main"),
 ],
 targets: [
     .target(
@@ -266,7 +266,7 @@ swift run SwiftAOPExamples
 
 ```bash
 # Xcode
-xcodebuild test -scheme SwiftAspectOrientedMacro
+xcodebuild test -scheme swift-aspect-oriented-macro
 # or Cmd+U in Xcode
 
 # Command line (requires Xcode)
