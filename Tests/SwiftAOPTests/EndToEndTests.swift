@@ -1,9 +1,9 @@
-import XCTest
+import Testing
 import SwiftAOP
 
 enum TestError: Error, Equatable { case bang }
 
-// MARK: - Test fixtures (declared outside the class for macro type inference)
+// MARK: - Test fixtures
 
 final class T1_Calculator {
     var log: [String] = []
@@ -207,89 +207,100 @@ final class T12_Service {
     }
 }
 
-// MARK: - Test cases
+// MARK: - Tests
 
-final class EndToEndTests: XCTestCase {
+@Suite("End-to-end")
+struct EndToEndTests {
 
-    func testBeforeAndAfterReturning() {
+    @Test("before + afterReturning on instance method")
+    func beforeAndAfterReturning() {
         let calc = T1_Calculator()
         let result = calc.add(2, 3)
-        XCTAssertEqual(result, 5)
-        XCTAssertEqual(calc.log, ["before(2,3)", "afterReturning(2,3)=5"])
+        #expect(result == 5)
+        #expect(calc.log == ["before(2,3)", "afterReturning(2,3)=5"])
     }
 
-    func testVoidFunctionWithBeforeAndAfter() {
+    @Test("Void function with before + after")
+    func voidFunctionWithBeforeAndAfter() {
         let svc = T2_Service()
         svc.doWork()
-        XCTAssertEqual(svc.log, ["before", "work", "after"])
+        #expect(svc.log == ["before", "work", "after"])
     }
 
-    func testThrowsWithAfterThrowingAndAfter() {
+    @Test("throws + afterThrowing + after")
+    func throwsWithAfterThrowingAndAfter() {
         let svc = T3_Service()
-        XCTAssertThrowsError(try svc.fail()) { error in
-            XCTAssertEqual(error as? TestError, .bang)
-        }
-        XCTAssertEqual(svc.log, ["before", "afterThrowing(bang)", "after"])
+        #expect(throws: TestError.self) { try svc.fail() }
+        #expect(svc.log == ["before", "afterThrowing(bang)", "after"])
     }
 
-    func testAroundModifiesReturnValue() throws {
+    @Test("around modifies return value")
+    func aroundModifiesReturnValue() throws {
         let svc = T4_Service()
         let result = try svc.compute(5)
-        XCTAssertEqual(result, 60)
-        XCTAssertEqual(svc.log, ["around-before", "around-after(6)"])
+        #expect(result == 60)
+        #expect(svc.log == ["around-before", "around-after(6)"])
     }
 
-    func testAdviseFunctionOnStaticMethod() {
+    @Test("@AdviseFunction on static method")
+    func adviseFunctionOnStaticMethod() {
         t5_staticLog = []
         let result = T5_MathUtils.multiply(3, 4)
-        XCTAssertEqual(result, 12)
-        XCTAssertEqual(t5_staticLog, ["static-before(3,4)"])
+        #expect(result == 12)
+        #expect(t5_staticLog == ["static-before(3,4)"])
     }
 
-    func testVoidThrowsAfterReturning() throws {
+    @Test("Void + throws + afterReturning")
+    func voidThrowsAfterReturning() throws {
         let svc = T6_Service()
         try svc.doVoidWork()
-        XCTAssertEqual(svc.log, ["work", "afterReturning", "after"])
+        #expect(svc.log == ["work", "afterReturning", "after"])
     }
 
-    func testAroundRetryWithMultipleProceedCalls() throws {
+    @Test("around retry with multiple proceed calls")
+    func aroundRetryWithMultipleProceedCalls() throws {
         let svc = T7_Service()
         let result = try svc.flaky()
-        XCTAssertEqual(result, "ok")
-        XCTAssertEqual(svc.attemptCount, 3)
+        #expect(result == "ok")
+        #expect(svc.attemptCount == 3)
     }
 
-    func testZeroParameterInstanceMethod() {
+    @Test("Zero-parameter instance method")
+    func zeroParameterInstanceMethod() {
         let svc = T8_Service()
         let result = svc.ping()
-        XCTAssertEqual(result, "pong")
-        XCTAssertEqual(svc.log, ["before"])
+        #expect(result == "pong")
+        #expect(svc.log == ["before"])
     }
 
-    func testAroundSkipsBodyWhenProceedNotCalled() throws {
+    @Test("around skips body when proceed not called")
+    func aroundSkipsBodyWhenProceedNotCalled() throws {
         let svc = T9_Service()
         let result = try svc.skipped()
-        XCTAssertEqual(result, 42)
-        XCTAssertFalse(svc.bodyCalled)
+        #expect(result == 42)
+        #expect(svc.bodyCalled == false)
     }
 
-    func testAdviseFunctionAroundOnStaticMethod() throws {
+    @Test("@AdviseFunction around on static method")
+    func adviseFunctionAroundOnStaticMethod() throws {
         t10_log = []
         let result = try T10_Utils.double(7)
-        XCTAssertEqual(result, 14)
-        XCTAssertEqual(t10_log, ["around-before", "around-after(14)"])
+        #expect(result == 14)
+        #expect(t10_log == ["around-before", "around-after(14)"])
     }
 
-    func testFullAdviceSetSuccessPath() throws {
+    @Test("Full advice set — success path")
+    func fullAdviceSetSuccessPath() throws {
         let svc = T11_Service()
         let result = try svc.process(42)
-        XCTAssertEqual(result, "result-42")
-        XCTAssertEqual(svc.log, ["before(42)", "afterReturning(result-42)", "after"])
+        #expect(result == "result-42")
+        #expect(svc.log == ["before(42)", "afterReturning(result-42)", "after"])
     }
 
-    func testFullAdviceSetFailurePath() {
+    @Test("Full advice set — failure path")
+    func fullAdviceSetFailurePath() {
         let svc = T12_Service()
         do { try svc.boom() } catch {}
-        XCTAssertEqual(svc.log, ["before", "afterThrowing(bang)", "after"])
+        #expect(svc.log == ["before", "afterThrowing(bang)", "after"])
     }
 }

@@ -1,4 +1,4 @@
-import XCTest
+import Testing
 import SwiftSyntaxMacros
 import SwiftSyntaxMacrosTestSupport
 import SwiftAOPMacros
@@ -8,11 +8,11 @@ private let testMacros: [String: any Macro.Type] = [
     "AdviseFunction": AdviseFunctionMacro.self,
 ]
 
-final class AdviseMacroExpansionTests: XCTestCase {
+@Suite("Macro expansion")
+struct AdviseMacroExpansionTests {
 
-    // MARK: - before
-
-    func testBeforeOnlyNonVoidNonThrows() {
+    @Test("before only — non-Void, non-throws")
+    func beforeOnlyNonVoidNonThrows() {
         assertMacroExpansion(
             """
             class C {
@@ -37,9 +37,8 @@ final class AdviseMacroExpansionTests: XCTestCase {
         )
     }
 
-    // MARK: - afterReturning
-
-    func testAfterReturningOnlyNonVoid() {
+    @Test("afterReturning only — non-Void")
+    func afterReturningOnlyNonVoid() {
         assertMacroExpansion(
             """
             class C {
@@ -64,9 +63,8 @@ final class AdviseMacroExpansionTests: XCTestCase {
         )
     }
 
-    // MARK: - afterThrowing + after
-
-    func testAfterThrowingAndAfterOnThrowsFunction() {
+    @Test("afterThrowing + after — throws function")
+    func afterThrowingAndAfterOnThrowsFunction() {
         assertMacroExpansion(
             """
             class C {
@@ -102,9 +100,8 @@ final class AdviseMacroExpansionTests: XCTestCase {
         )
     }
 
-    // MARK: - around
-
-    func testAroundNonVoidThrows() {
+    @Test("around — non-Void, throws")
+    func aroundNonVoidThrows() {
         assertMacroExpansion(
             """
             class C {
@@ -136,7 +133,8 @@ final class AdviseMacroExpansionTests: XCTestCase {
         )
     }
 
-    func testAroundVoidFunction() {
+    @Test("around — Void function")
+    func aroundVoidFunction() {
         assertMacroExpansion(
             """
             class C {
@@ -165,9 +163,8 @@ final class AdviseMacroExpansionTests: XCTestCase {
         )
     }
 
-    // MARK: - Void
-
-    func testVoidWithBeforeAndAfter() {
+    @Test("Void + before + after")
+    func voidWithBeforeAndAfter() {
         assertMacroExpansion(
             """
             class C {
@@ -199,7 +196,8 @@ final class AdviseMacroExpansionTests: XCTestCase {
         )
     }
 
-    func testVoidAfterReturningPassesUnitAsAny() {
+    @Test("Void + afterReturning passes () as Any")
+    func voidAfterReturningPassesUnitAsAny() {
         assertMacroExpansion(
             """
             class C {
@@ -223,9 +221,8 @@ final class AdviseMacroExpansionTests: XCTestCase {
         )
     }
 
-    // MARK: - @AdviseFunction
-
-    func testAdviseFunctionStaticMethod() {
+    @Test("@AdviseFunction — static method")
+    func adviseFunctionStaticMethod() {
         assertMacroExpansion(
             """
             enum E {
@@ -250,9 +247,8 @@ final class AdviseMacroExpansionTests: XCTestCase {
         )
     }
 
-    // MARK: - Multiple params
-
-    func testMultipleParamsCorrectOrder() {
+    @Test("Multiple params — correct positional order")
+    func multipleParamsCorrectOrder() {
         assertMacroExpansion(
             """
             class C {
@@ -277,9 +273,8 @@ final class AdviseMacroExpansionTests: XCTestCase {
         )
     }
 
-    // MARK: - Non-throws + around uses try!
-
-    func testNonThrowsAroundUsesTryBang() {
+    @Test("Non-throws + around — uses try!")
+    func nonThrowsAroundUsesTryBang() {
         assertMacroExpansion(
             """
             class C {
@@ -311,9 +306,8 @@ final class AdviseMacroExpansionTests: XCTestCase {
         )
     }
 
-    // MARK: - Internal parameter name (secondName)
-
-    func testUsesInternalParameterName() {
+    @Test("Uses internal parameter name (secondName)")
+    func usesInternalParameterName() {
         assertMacroExpansion(
             """
             class C {
@@ -339,11 +333,11 @@ final class AdviseMacroExpansionTests: XCTestCase {
     }
 }
 
-// MARK: - Diagnostic tests
+@Suite("Diagnostics")
+struct AdviseMacroDiagnosticTests {
 
-final class AdviseMacroDiagnosticTests: XCTestCase {
-
-    func testInitIsNotAFunction() {
+    @Test("init is not a function")
+    func initIsNotAFunction() {
         assertMacroExpansion(
             """
             class C {
@@ -363,7 +357,8 @@ final class AdviseMacroDiagnosticTests: XCTestCase {
         )
     }
 
-    func testGenericFunction() {
+    @Test("generic function")
+    func genericFunction() {
         assertMacroExpansion(
             """
             class C {
@@ -383,7 +378,8 @@ final class AdviseMacroDiagnosticTests: XCTestCase {
         )
     }
 
-    func testAsyncFunction() {
+    @Test("async function")
+    func asyncFunction() {
         assertMacroExpansion(
             """
             class C {
@@ -403,7 +399,8 @@ final class AdviseMacroDiagnosticTests: XCTestCase {
         )
     }
 
-    func testAdviseOnStaticMethod() {
+    @Test("@Advise on static method")
+    func adviseOnStaticMethod() {
         assertMacroExpansion(
             """
             enum E {
