@@ -1,5 +1,5 @@
-import SwiftAspectOrientedMacro
 import Foundation
+import SwiftAspectOrientedMacro
 
 // ================================================================
 // SwiftAOP Examples Runner
@@ -44,7 +44,8 @@ print("=== Performance Example ===\n")
 do {
     let svc = DataService()
     // Use a small local file URL to avoid network dependency
-    let tmpURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("swiftaop_test.txt")
+    let tmpURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(
+        "swiftaop_test.txt")
     try "hello".write(to: tmpURL, atomically: true, encoding: .utf8)
     let data = try svc.fetchData(from: tmpURL)
     print("  Fetched \(data.count) bytes\n")

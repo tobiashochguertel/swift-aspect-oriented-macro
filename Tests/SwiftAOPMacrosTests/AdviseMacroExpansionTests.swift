@@ -1,7 +1,7 @@
-import Testing
+import SwiftAOPMacros
 import SwiftSyntaxMacros
 import SwiftSyntaxMacrosTestSupport
-import SwiftAOPMacros
+import Testing
 
 nonisolated(unsafe) private let testMacros: [String: any Macro.Type] = [
     "Advise": AdviseMacro.self,
@@ -21,18 +21,18 @@ struct AdviseMacroExpansionTests {
             }
             """,
             expandedSource: """
-            class C {
-                func f(_ a: Int) -> Int {
-                    let __before = { (a: Int, instance: C) in
+                class C {
+                    func f(_ a: Int) -> Int {
+                        let __before = { (a: Int, instance: C) in
+                        }
+                        __before(a, self)
+                        let __result: Int = {
+                            return a
+                        }()
+                        return __result
                     }
-                    __before(a, self)
-                    let __result: Int = {
-                        return a
-                    }()
-                    return __result
                 }
-            }
-            """,
+                """,
             macros: testMacros
         )
     }
@@ -47,18 +47,18 @@ struct AdviseMacroExpansionTests {
             }
             """,
             expandedSource: """
-            class C {
-                func f(_ x: Int) -> String {
-                    let __afterReturning = { (x: Int, instance: C, result: Any) in
+                class C {
+                    func f(_ x: Int) -> String {
+                        let __afterReturning = { (x: Int, instance: C, result: Any) in
+                        }
+                        let __result: String = {
+                            return ""
+                        }()
+                        __afterReturning(x, self, __result as Any)
+                        return __result
                     }
-                    let __result: String = {
-                        return ""
-                    }()
-                    __afterReturning(x, self, __result as Any)
-                    return __result
                 }
-            }
-            """,
+                """,
             macros: testMacros
         )
     }
@@ -76,25 +76,25 @@ struct AdviseMacroExpansionTests {
             }
             """,
             expandedSource: """
-            class C {
-                func f() throws {
-                    let __afterThrowing = { (instance: C, error: any Error) in
-                    }
-                    let __after = { (instance: C) in
-                    }
-                    defer {
-                        __after(self)
-                    }
-                    do {
-                        try ({
-                        })()
-                    } catch {
-                        __afterThrowing(self, error)
-                        throw error
+                class C {
+                    func f() throws {
+                        let __afterThrowing = { (instance: C, error: any Error) in
+                        }
+                        let __after = { (instance: C) in
+                        }
+                        defer {
+                            __after(self)
+                        }
+                        do {
+                            try ({
+                            })()
+                        } catch {
+                            __afterThrowing(self, error)
+                            throw error
+                        }
                     }
                 }
-            }
-            """,
+                """,
             macros: testMacros
         )
     }
@@ -113,21 +113,21 @@ struct AdviseMacroExpansionTests {
             }
             """,
             expandedSource: """
-            class C {
-                func f(_ x: Int) throws -> Int {
-                    let __around = { (x: Int, instance: C, proceed: () throws -> Any) throws -> Any in
-                        return try proceed()
-                    }
-                    func __proceed() throws -> Any {
+                class C {
+                    func f(_ x: Int) throws -> Int {
+                        let __around = { (x: Int, instance: C, proceed: () throws -> Any) throws -> Any in
+                            return try proceed()
+                        }
+                        func __proceed() throws -> Any {
 
-                        return x
+                            return x
+                        }
+                        let __rawResult = try __around(x, self, __proceed)
+                        let __result = __rawResult as! Int
+                        return __result
                     }
-                    let __rawResult = try __around(x, self, __proceed)
-                    let __result = __rawResult as! Int
-                    return __result
                 }
-            }
-            """,
+                """,
             macros: testMacros
         )
     }
@@ -146,18 +146,18 @@ struct AdviseMacroExpansionTests {
             }
             """,
             expandedSource: """
-            class C {
-                func f() throws {
-                    let __around = { (instance: C, proceed: () throws -> Any) throws -> Any in
-                        try proceed()
-                    }
-                    func __proceed() throws -> Any {
+                class C {
+                    func f() throws {
+                        let __around = { (instance: C, proceed: () throws -> Any) throws -> Any in
+                            try proceed()
+                        }
+                        func __proceed() throws -> Any {
 
+                        }
+                        _ = try __around(self, __proceed)
                     }
-                    _ = try __around(self, __proceed)
                 }
-            }
-            """,
+                """,
             macros: testMacros
         )
     }
@@ -175,22 +175,22 @@ struct AdviseMacroExpansionTests {
             }
             """,
             expandedSource: """
-            class C {
-                func f() {
-                    let __before = { (instance: C) in
-                    }
-                    let __after = { (instance: C) in
-                    }
-                    defer {
-                        __after(self)
-                    }
-                    __before(self)
-                    ({
+                class C {
+                    func f() {
+                        let __before = { (instance: C) in
+                        }
+                        let __after = { (instance: C) in
+                        }
+                        defer {
+                            __after(self)
+                        }
+                        __before(self)
+                        ({
 
-                    })()
+                        })()
+                    }
                 }
-            }
-            """,
+                """,
             macros: testMacros
         )
     }
@@ -205,17 +205,17 @@ struct AdviseMacroExpansionTests {
             }
             """,
             expandedSource: """
-            class C {
-                func f() {
-                    let __afterReturning = { (instance: C, result: Any) in
-                    }
-                    ({
+                class C {
+                    func f() {
+                        let __afterReturning = { (instance: C, result: Any) in
+                        }
+                        ({
 
-                    })()
-                    __afterReturning(self, () as Any)
+                        })()
+                        __afterReturning(self, () as Any)
+                    }
                 }
-            }
-            """,
+                """,
             macros: testMacros
         )
     }
@@ -230,18 +230,18 @@ struct AdviseMacroExpansionTests {
             }
             """,
             expandedSource: """
-            enum E {
-                static func f(_ x: Int) -> Int {
-                    let __before = { (x: Int) in
+                enum E {
+                    static func f(_ x: Int) -> Int {
+                        let __before = { (x: Int) in
+                        }
+                        __before(x)
+                        let __result: Int = {
+                            return x
+                        }()
+                        return __result
                     }
-                    __before(x)
-                    let __result: Int = {
-                        return x
-                    }()
-                    return __result
                 }
-            }
-            """,
+                """,
             macros: testMacros
         )
     }
@@ -256,18 +256,18 @@ struct AdviseMacroExpansionTests {
             }
             """,
             expandedSource: """
-            class C {
-                func f(_ a: Int, _ b: String, _ c: Bool) -> Int {
-                    let __before = { (a: Int, b: String, c: Bool, instance: C) in
+                class C {
+                    func f(_ a: Int, _ b: String, _ c: Bool) -> Int {
+                        let __before = { (a: Int, b: String, c: Bool, instance: C) in
+                        }
+                        __before(a, b, c, self)
+                        let __result: Int = {
+                            return 0
+                        }()
+                        return __result
                     }
-                    __before(a, b, c, self)
-                    let __result: Int = {
-                        return 0
-                    }()
-                    return __result
                 }
-            }
-            """,
+                """,
             macros: testMacros
         )
     }
@@ -286,21 +286,21 @@ struct AdviseMacroExpansionTests {
             }
             """,
             expandedSource: """
-            class C {
-                func f() -> Int {
-                    let __around = { (instance: C, proceed: () throws -> Any) throws -> Any in
-                        return try proceed()
-                    }
-                    func __proceed() throws -> Any {
+                class C {
+                    func f() -> Int {
+                        let __around = { (instance: C, proceed: () throws -> Any) throws -> Any in
+                            return try proceed()
+                        }
+                        func __proceed() throws -> Any {
 
-                        return 1
+                            return 1
+                        }
+                        let __rawResult = try! __around(self, __proceed)
+                        let __result = __rawResult as! Int
+                        return __result
                     }
-                    let __rawResult = try! __around(self, __proceed)
-                    let __result = __rawResult as! Int
-                    return __result
                 }
-            }
-            """,
+                """,
             macros: testMacros
         )
     }
@@ -315,18 +315,18 @@ struct AdviseMacroExpansionTests {
             }
             """,
             expandedSource: """
-            class C {
-                func find(byID id: Int) -> String {
-                    let __before = { (id: Int, instance: C) in
+                class C {
+                    func find(byID id: Int) -> String {
+                        let __before = { (id: Int, instance: C) in
+                        }
+                        __before(id, self)
+                        let __result: String = {
+                            return ""
+                        }()
+                        return __result
                     }
-                    __before(id, self)
-                    let __result: String = {
-                        return ""
-                    }()
-                    return __result
                 }
-            }
-            """,
+                """,
             macros: testMacros
         )
     }
@@ -345,12 +345,13 @@ struct AdviseMacroDiagnosticTests {
             }
             """,
             expandedSource: """
-            class C {
-                init() { }
-            }
-            """,
+                class C {
+                    init() { }
+                }
+                """,
             diagnostics: [
-                DiagnosticSpec(message: "@Advise can only be attached to functions", line: 2, column: 5),
+                DiagnosticSpec(
+                    message: "@Advise can only be attached to functions", line: 2, column: 5)
             ],
             macros: testMacros
         )
@@ -366,12 +367,13 @@ struct AdviseMacroDiagnosticTests {
             }
             """,
             expandedSource: """
-            class C {
-                func f<T>(_ x: T) -> T { return x }
-            }
-            """,
+                class C {
+                    func f<T>(_ x: T) -> T { return x }
+                }
+                """,
             diagnostics: [
-                DiagnosticSpec(message: "@Advise does not support generic functions in v1", line: 2, column: 5),
+                DiagnosticSpec(
+                    message: "@Advise does not support generic functions in v1", line: 2, column: 5)
             ],
             macros: testMacros
         )
@@ -387,12 +389,13 @@ struct AdviseMacroDiagnosticTests {
             }
             """,
             expandedSource: """
-            class C {
-                func f() async { }
-            }
-            """,
+                class C {
+                    func f() async { }
+                }
+                """,
             diagnostics: [
-                DiagnosticSpec(message: "@Advise does not support async functions in v1", line: 2, column: 5),
+                DiagnosticSpec(
+                    message: "@Advise does not support async functions in v1", line: 2, column: 5)
             ],
             macros: testMacros
         )
@@ -408,15 +411,16 @@ struct AdviseMacroDiagnosticTests {
             }
             """,
             expandedSource: """
-            enum E {
-                static func f() { }
-            }
-            """,
+                enum E {
+                    static func f() { }
+                }
+                """,
             diagnostics: [
                 DiagnosticSpec(
-                    message: "@Advise cannot be attached to static/class methods or free functions. Use @AdviseFunction instead",
+                    message:
+                        "@Advise cannot be attached to static/class methods or free functions. Use @AdviseFunction instead",
                     line: 2, column: 5
-                ),
+                )
             ],
             macros: testMacros
         )

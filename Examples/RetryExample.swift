@@ -6,8 +6,8 @@
 /// // On transient failure, retries up to 3 times before propagating the error.
 /// ```
 
-import SwiftAspectOrientedMacro
 import Foundation
+import SwiftAspectOrientedMacro
 
 struct APIError: Error {
     let statusCode: Int

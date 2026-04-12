@@ -62,7 +62,8 @@ enum FunctionDeclAnalyzer {
                 if let attributed = param.type.as(AttributedTypeSyntax.self) {
                     for spec in attributed.specifiers {
                         if let simple = spec.as(SimpleTypeSpecifierSyntax.self),
-                           simple.specifier.tokenKind == .keyword(.inout) {
+                            simple.specifier.tokenKind == .keyword(.inout)
+                        {
                             return true
                         }
                     }

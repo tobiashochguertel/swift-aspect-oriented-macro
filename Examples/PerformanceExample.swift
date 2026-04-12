@@ -7,8 +7,8 @@
 /// //   [PERF] fetchData(from:) took 0.523s
 /// ```
 
-import SwiftAspectOrientedMacro
 import Foundation
+import SwiftAspectOrientedMacro
 
 final class DataService {
     @Advise(

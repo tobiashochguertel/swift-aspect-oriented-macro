@@ -1,5 +1,5 @@
-import Testing
 import SwiftAspectOrientedMacro
+import Testing
 
 enum TestError: Error, Equatable { case bang }
 
@@ -112,8 +112,7 @@ final class T7_Service {
         around: { (instance: T7_Service, proceed: () throws -> Any) throws -> Any in
             for i in 1...3 {
                 instance.attemptCount = i
-                do { return try proceed() }
-                catch { if i == 3 { throw error } }
+                do { return try proceed() } catch { if i == 3 { throw error } }
             }
             fatalError("unreachable")
         }

@@ -1,6 +1,6 @@
+import SwiftDiagnostics
 import SwiftSyntax
 import SwiftSyntaxMacros
-import SwiftDiagnostics
 
 public struct AdviseMacro: BodyMacro {
     public static func expansion(
@@ -71,20 +71,24 @@ enum AdviseExpander {
         let info = FunctionDeclAnalyzer.analyze(funcDecl)
 
         if info.hasGenerics {
-            context.diagnose(Diagnostic(node: Syntax(node), message: AdviseDiagnostic.unsupportedGenerics))
+            context.diagnose(
+                Diagnostic(node: Syntax(node), message: AdviseDiagnostic.unsupportedGenerics))
             return []
         }
         if info.isAsync {
-            context.diagnose(Diagnostic(node: Syntax(node), message: AdviseDiagnostic.unsupportedAsync))
+            context.diagnose(
+                Diagnostic(node: Syntax(node), message: AdviseDiagnostic.unsupportedAsync))
             return []
         }
         if info.hasUnsupportedParameter {
-            context.diagnose(Diagnostic(node: Syntax(node), message: AdviseDiagnostic.unsupportedParameter))
+            context.diagnose(
+                Diagnostic(node: Syntax(node), message: AdviseDiagnostic.unsupportedParameter))
             return []
         }
 
         if mode == .instance && info.isStatic {
-            context.diagnose(Diagnostic(node: Syntax(node), message: AdviseDiagnostic.instanceMacroOnStatic))
+            context.diagnose(
+                Diagnostic(node: Syntax(node), message: AdviseDiagnostic.instanceMacroOnStatic))
             return []
         }
 
@@ -105,11 +109,11 @@ enum AdviseExpander {
         for arg in argList {
             guard let label = arg.label?.text else { continue }
             switch label {
-            case "before":       bindings.before = arg.expression
+            case "before": bindings.before = arg.expression
             case "afterReturning": bindings.afterReturning = arg.expression
-            case "afterThrowing":  bindings.afterThrowing = arg.expression
-            case "after":        bindings.after = arg.expression
-            case "around":       bindings.around = arg.expression
+            case "afterThrowing": bindings.afterThrowing = arg.expression
+            case "after": bindings.after = arg.expression
+            case "around": bindings.around = arg.expression
             default: break
             }
         }
@@ -183,7 +187,9 @@ enum AdviseExpander {
                 core.append("_ = \(tryExpr) __around(\(argsWithTrailing(callArgs, "__proceed")))")
             } else {
                 let tryExpr = info.isThrowing ? "try" : "try!"
-                core.append("let __rawResult = \(tryExpr) __around(\(argsWithTrailing(callArgs, "__proceed")))")
+                core.append(
+                    "let __rawResult = \(tryExpr) __around(\(argsWithTrailing(callArgs, "__proceed")))"
+                )
                 core.append("let __result = __rawResult as! \(returnType)")
             }
         } else {
