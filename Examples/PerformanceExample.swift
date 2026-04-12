@@ -12,7 +12,7 @@ import SwiftAspectOrientedMacro
 
 final class DataService {
     @Advise(
-        around: { (url: URL, instance: DataService, proceed: () throws -> Any) throws -> Any in
+        around: { (instance: DataService, url: URL, proceed: () throws -> Any) throws -> Any in
             let start = CFAbsoluteTimeGetCurrent()
             defer {
                 let elapsed = CFAbsoluteTimeGetCurrent() - start

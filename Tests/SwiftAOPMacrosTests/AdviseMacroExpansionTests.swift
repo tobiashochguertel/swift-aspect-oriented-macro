@@ -16,16 +16,16 @@ struct AdviseMacroExpansionTests {
         assertMacroExpansion(
             """
             class C {
-                @Advise(before: { (a: Int, instance: C) in })
+                @Advise(before: { (instance: C, a: Int) in })
                 func f(_ a: Int) -> Int { return a }
             }
             """,
             expandedSource: """
                 class C {
                     func f(_ a: Int) -> Int {
-                        let __before = { (a: Int, instance: C) in
+                        let __before = { (instance: C, a: Int) in
                         }
-                        __before(a, self)
+                        __before(self, a)
                         let __result: Int = {
                             return a
                         }()
@@ -42,19 +42,19 @@ struct AdviseMacroExpansionTests {
         assertMacroExpansion(
             """
             class C {
-                @Advise(afterReturning: { (x: Int, instance: C, result: Any) in })
+                @Advise(afterReturning: { (instance: C, x: Int, result: Any) in })
                 func f(_ x: Int) -> String { return "" }
             }
             """,
             expandedSource: """
                 class C {
                     func f(_ x: Int) -> String {
-                        let __afterReturning = { (x: Int, instance: C, result: Any) in
+                        let __afterReturning = { (instance: C, x: Int, result: Any) in
                         }
                         let __result: String = {
                             return ""
                         }()
-                        __afterReturning(x, self, __result as Any)
+                        __afterReturning(self, x, __result as Any)
                         return __result
                     }
                 }
@@ -105,7 +105,7 @@ struct AdviseMacroExpansionTests {
             """
             class C {
                 @Advise(
-                    around: { (x: Int, instance: C, proceed: () throws -> Any) throws -> Any in
+                    around: { (instance: C, x: Int, proceed: () throws -> Any) throws -> Any in
                         return try proceed()
                     }
                 )
@@ -115,14 +115,14 @@ struct AdviseMacroExpansionTests {
             expandedSource: """
                 class C {
                     func f(_ x: Int) throws -> Int {
-                        let __around = { (x: Int, instance: C, proceed: () throws -> Any) throws -> Any in
+                        let __around = { (instance: C, x: Int, proceed: () throws -> Any) throws -> Any in
                             return try proceed()
                         }
                         func __proceed() throws -> Any {
 
                             return x
                         }
-                        let __rawResult = try __around(x, self, __proceed)
+                        let __rawResult = try __around(self, x, __proceed)
                         let __result = __rawResult as! Int
                         return __result
                     }
@@ -251,16 +251,16 @@ struct AdviseMacroExpansionTests {
         assertMacroExpansion(
             """
             class C {
-                @Advise(before: { (a: Int, b: String, c: Bool, instance: C) in })
+                @Advise(before: { (instance: C, a: Int, b: String, c: Bool) in })
                 func f(_ a: Int, _ b: String, _ c: Bool) -> Int { return 0 }
             }
             """,
             expandedSource: """
                 class C {
                     func f(_ a: Int, _ b: String, _ c: Bool) -> Int {
-                        let __before = { (a: Int, b: String, c: Bool, instance: C) in
+                        let __before = { (instance: C, a: Int, b: String, c: Bool) in
                         }
-                        __before(a, b, c, self)
+                        __before(self, a, b, c)
                         let __result: Int = {
                             return 0
                         }()
@@ -296,6 +296,7 @@ struct AdviseMacroExpansionTests {
                             return 1
                         }
                         let __rawResult = try! __around(self, __proceed)
+
                         let __result = __rawResult as! Int
                         return __result
                     }
@@ -310,16 +311,16 @@ struct AdviseMacroExpansionTests {
         assertMacroExpansion(
             """
             class C {
-                @Advise(before: { (id: Int, instance: C) in })
+                @Advise(before: { (instance: C, id: Int) in })
                 func find(byID id: Int) -> String { return "" }
             }
             """,
             expandedSource: """
                 class C {
                     func find(byID id: Int) -> String {
-                        let __before = { (id: Int, instance: C) in
+                        let __before = { (instance: C, id: Int) in
                         }
-                        __before(id, self)
+                        __before(self, id)
                         let __result: String = {
                             return ""
                         }()

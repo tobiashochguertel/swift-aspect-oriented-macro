@@ -9,10 +9,10 @@ final class T1_Calculator {
     var log: [String] = []
 
     @Advise(
-        before: { (a: Int, b: Int, instance: T1_Calculator) in
+        before: { (instance: T1_Calculator, a: Int, b: Int) in
             instance.log.append("before(\(a),\(b))")
         },
-        afterReturning: { (a: Int, b: Int, instance: T1_Calculator, result: Any) in
+        afterReturning: { (instance: T1_Calculator, a: Int, b: Int, result: Any) in
             instance.log.append("afterReturning(\(a),\(b))=\(result)")
         }
     )
@@ -60,7 +60,7 @@ final class T4_Service {
     var log: [String] = []
 
     @Advise(
-        around: { (x: Int, instance: T4_Service, proceed: () throws -> Any) throws -> Any in
+        around: { (instance: T4_Service, x: Int, proceed: () throws -> Any) throws -> Any in
             instance.log.append("around-before")
             let result = try proceed()
             instance.log.append("around-after(\(result))")
@@ -170,16 +170,16 @@ final class T11_Service {
     var log: [String] = []
 
     @Advise(
-        before: { (x: Int, instance: T11_Service) in
+        before: { (instance: T11_Service, x: Int) in
             instance.log.append("before(\(x))")
         },
-        afterReturning: { (x: Int, instance: T11_Service, result: Any) in
+        afterReturning: { (instance: T11_Service, x: Int, result: Any) in
             instance.log.append("afterReturning(\(result))")
         },
-        afterThrowing: { (x: Int, instance: T11_Service, error: any Error) in
+        afterThrowing: { (instance: T11_Service, x: Int, error: any Error) in
             instance.log.append("afterThrowing(\(error))")
         },
-        after: { (x: Int, instance: T11_Service) in
+        after: { (instance: T11_Service, x: Int) in
             instance.log.append("after")
         }
     )

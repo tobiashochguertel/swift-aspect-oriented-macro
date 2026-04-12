@@ -18,13 +18,13 @@ struct User: Sendable {
 
 final class UserRepository {
     @Advise(
-        before: { (id: Int, instance: UserRepository) in
+        before: { (instance: UserRepository, id: Int) in
             print("[LOG] → findUser(byID: \(id))")
         },
-        afterReturning: { (id: Int, instance: UserRepository, result: Any) in
+        afterReturning: { (instance: UserRepository, id: Int, result: Any) in
             print("[LOG] ← findUser(byID:) returned \(result)")
         },
-        afterThrowing: { (id: Int, instance: UserRepository, error: any Error) in
+        afterThrowing: { (instance: UserRepository, id: Int, error: any Error) in
             print("[LOG] ✗ findUser(byID:) threw \(error)")
         }
     )

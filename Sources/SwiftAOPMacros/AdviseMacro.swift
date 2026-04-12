@@ -151,7 +151,7 @@ enum AdviseExpander {
         let paramNames = info.parameterNames.map(\.text)
         var callArgsList = paramNames
         if mode == .instance {
-            callArgsList.append("self")
+            callArgsList.insert("self", at: 0)
         }
         let callArgs = callArgsList.joined(separator: ", ")
 

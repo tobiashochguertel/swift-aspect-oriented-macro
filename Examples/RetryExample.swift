@@ -15,7 +15,7 @@ struct APIError: Error {
 
 final class APIClient {
     @Advise(
-        around: { (path: String, instance: APIClient, proceed: () throws -> Any) throws -> Any in
+        around: { (instance: APIClient, path: String, proceed: () throws -> Any) throws -> Any in
             let maxRetries = 3
             for attempt in 1...maxRetries {
                 do {

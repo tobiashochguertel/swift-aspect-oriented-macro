@@ -1,7 +1,7 @@
 /// Attaches aspect-oriented advice closures to an instance method body.
 ///
-/// Each advice closure receives the function's parameters as concretely-typed
-/// positional arguments, followed by the instance (`self`).
+/// Each advice closure receives the instance (`self`) as the first argument,
+/// followed by the function's parameters as concretely-typed positional arguments.
 ///
 /// `each P` and `Instance` are inferred from the closure's explicit parameter
 /// types. `afterReturning` and `around` use `Any` for the return value;
@@ -12,7 +12,7 @@
 /// ```swift
 /// final class Calculator {
 ///     @Advise(
-///         before: { (a: Int, b: Int, instance: Calculator) in
+///         before: { (instance: Calculator, a: Int, b: Int) in
 ///             print("add(\(a), \(b))")
 ///         }
 ///     )
@@ -25,11 +25,11 @@
 /// All closures are optional; at least one must be provided.
 @attached(body)
 public macro Advise<each P, Instance>(
-    before: ((repeat each P, Instance) -> Void)? = nil,
-    afterReturning: ((repeat each P, Instance, Any) -> Void)? = nil,
-    afterThrowing: ((repeat each P, Instance, any Error) -> Void)? = nil,
-    after: ((repeat each P, Instance) -> Void)? = nil,
-    around: ((repeat each P, Instance, () throws -> Any) throws -> Any)? = nil
+    before: ((Instance, repeat each P) -> Void)? = nil,
+    afterReturning: ((Instance, repeat each P, Any) -> Void)? = nil,
+    afterThrowing: ((Instance, repeat each P, any Error) -> Void)? = nil,
+    after: ((Instance, repeat each P) -> Void)? = nil,
+    around: ((Instance, repeat each P, () throws -> Any) throws -> Any)? = nil
 ) = #externalMacro(module: "SwiftAOPMacros", type: "AdviseMacro")
 
 /// Same as `@Advise` but for `static`/`class` methods or free functions.

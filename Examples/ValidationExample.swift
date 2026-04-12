@@ -15,7 +15,7 @@ struct ValidationError: Error, CustomStringConvertible {
 
 final class PaymentService {
     @Advise(
-        before: { (amount: Double, currency: String, instance: PaymentService) in
+        before: { (instance: PaymentService, amount: Double, currency: String) in
             guard amount > 0 else {
                 fatalError("amount must be positive, got \(amount)")
             }
