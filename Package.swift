@@ -34,6 +34,11 @@ let package = Package(
             name: "SwiftAOP",
             dependencies: ["SwiftAOPMacros"]
         ),
+        .executableTarget(
+            name: "SwiftAOPExamples",
+            dependencies: ["SwiftAOP"],
+            path: "Examples"
+        ),
         .testTarget(
             name: "SwiftAOPTests",
             dependencies: ["SwiftAOP"]

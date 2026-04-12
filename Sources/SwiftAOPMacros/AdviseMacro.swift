@@ -189,12 +189,13 @@ enum AdviseExpander {
         } else {
             // Execute body via IIFE. The closure is immediately invoked (non-escaping),
             // so implicit self is allowed — no capture list needed.
+            let maybeTry = info.isThrowing ? "try " : ""
             if info.isVoid {
-                core.append("do {")
+                core.append("\(maybeTry){")
                 core.append(bodyStatements)
-                core.append("}")
+                core.append("}()")
             } else {
-                core.append("let __result: \(returnType) = {")
+                core.append("let __result: \(returnType) = \(maybeTry){")
                 core.append(bodyStatements)
                 core.append("}()")
             }
@@ -205,7 +206,7 @@ enum AdviseExpander {
             if info.isVoid {
                 core.append("__afterReturning(\(argsWithTrailing(callArgs, "() as Any")))")
             } else {
-                core.append("__afterReturning(\(argsWithTrailing(callArgs, "__result")))")
+                core.append("__afterReturning(\(argsWithTrailing(callArgs, "__result as Any")))")
             }
         }
 
