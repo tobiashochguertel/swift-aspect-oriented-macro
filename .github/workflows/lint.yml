@@ -10,7 +10,7 @@ jobs:
   swift-format:
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Swift Format Lint
         run: swift format lint --strict --recursive .
