@@ -2,6 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Project Todos
+
+Task tracking lives in `project-todos.yaml`. Follow the project-todos instructions in
+[AGENTS.md](AGENTS.md) when planning work, adding todos, or validating the tracker.
+
 ## Build & Test Commands
 
 ```bash

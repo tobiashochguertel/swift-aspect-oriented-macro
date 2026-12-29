@@ -1,0 +1,331 @@
+schema:
+  version: 3
+  file: project-todos.schema.json
+  description: Swift aspect-oriented macro fork todos
+todos:
+  - id: replace-string-codegen-with-swiftsyntax
+    title: Build macro expansions with SwiftSyntax instead of string concatenation
+    description:
+      short: |
+        Expansions are currently generated as source strings and reparsed, which
+        makes generated helper names collision-prone and preserves source text
+        only accidentally.
+      long: |
+        Build every body expansion from SwiftSyntax nodes and keep the wrapped
+        function body as syntax, so generated identifiers cannot collide with
+        user identifiers and the original formatting, comments and trivia
+        survive intact. The expected outcome is a macro implementation whose
+        correctness does not depend on string layout, with regression tests for
+        name collisions, nested functions and attached comments.
+      bullets:
+        - "Want: every expansion built from SwiftSyntax nodes, not reparsed strings"
+        - "Want: generated helper names unique per expansion"
+        - "Want: original body formatting and trivia preserved"
+        - "Want: tests cover identifier collisions and nested declarations"
+    status: todo
+    priority: high
+    tags: [macros, swift-syntax, correctness]
+    notes: |
+      Identified during the AOP review documented in
+      ~/work/docs/swift-aspect-oriented-programming/.
+    created:
+      date: "2026-12-29"
+      time: "16:33:39"
+      timezone: "+01:00"
+    working_directory: Sources/SwiftAOPMacros
+    related_files:
+      - Sources/SwiftAOPMacros/AdviseMacro.swift
+      - Tests/SwiftAOPMacrosTests/AdviseMacroExpansionTests.swift
+  - id: remove-unsafe-around-expansion
+    title: Remove runtime traps and forced casts from around advice
+    description:
+      short: |
+        around on a non-throwing function currently expands to a forced try and
+        non-void results pass through Any with a forced cast.
+      long: |
+        Replace the try! and as! paths in around expansion with compile-time-safe
+        behavior. A throwing advice closure must not be accepted for a
+        non-throwing target if the expansion would trap at runtime, and non-void
+        results should reach advice without an unchecked cast. The expected
+        outcome is that invalid combinations fail at compile time and tests
+        cover sync, async, throwing and non-throwing targets.
+      bullets:
+        - "Want: no try! in macro-generated code"
+        - "Want: no unchecked as! when passing results to advice"
+        - "Want: throwing advice on non-throwing targets rejected or safely supported"
+        - "Want: tests for sync, async, throwing and non-throwing around advice"
+    status: todo
+    priority: high
+    tags: [macros, safety, correctness]
+    notes: |
+      The current expander emits `try!` when around is used on a non-throwing
+      function and casts around results through `Any` with `as!`.
+    created:
+      date: "2026-12-29"
+      time: "16:33:39"
+      timezone: "+01:00"
+    working_directory: Sources/SwiftAOPMacros
+    related_files:
+      - Sources/SwiftAOPMacros/AdviseMacro.swift
+      - Sources/SwiftAspectOrientedMacro/Advise.swift
+  - id: support-typed-throws
+    title: Support typed throws in advised functions
+    description:
+      short: |
+        Advising a function declared with throws(E) currently produces
+        confusing macro-generated compiler errors instead of a working expansion.
+      long: |
+        Make advised functions preserve typed throws (or reject them with a
+        clear, intentional diagnostic if support is out of scope). A probe on
+        Swift 6.4.4 failed with "type 'any Error' has no member ..." and "extra
+        argument in call", so users cannot currently advise typed-throws
+        functions at all. The expected outcome is working typed-throws
+        expansion with tests, or a documented limitation and precise error.
+      bullets:
+        - "Want: typed throws preserved in before, after, afterReturning and around advice"
+        - "Want: compiler and runtime tests for typed-throws functions"
+        - "Want: clear diagnostic if a declaration form cannot be supported"
+    status: todo
+    priority: medium
+    tags: [macros, errors, swift-6]
+    created:
+      date: "2026-12-29"
+      time: "16:33:39"
+      timezone: "+01:00"
+    working_directory: Sources/SwiftAOPMacros
+    related_files:
+      - Sources/SwiftAOPMacros/FunctionDeclAnalyzer.swift
+      - Sources/SwiftAOPMacros/AdviseMacro.swift
+  - id: support-more-declaration-kinds
+    title: Support initializers, deinitializers, accessors and subscripts
+    description:
+      short: |
+        SE-0415 body macros cover initializers, deinitializers, accessors and
+        subscripts, but the package only expands FunctionDecl and rejects the rest.
+      long: |
+        Extend @Advise and @AdviseFunction to the declaration kinds SE-0415
+        permits, or define and document the intentionally supported subset and
+        produce a targeted diagnostic for the rest. Initializers and accessors
+        are the highest-value additions because they appear in ordinary Swift
+        types alongside methods. The expected outcome is consistent support
+        with expansion and end-to-end tests for each accepted declaration kind.
+      bullets:
+        - "Want: advice available on initializers, deinitializers, accessors and subscripts"
+        - "Want: clear diagnostics for declaration kinds that remain unsupported"
+        - "Want: expansion and end-to-end tests for every supported kind"
+    status: todo
+    priority: medium
+    tags: [macros, coverage, se-0415]
+    created:
+      date: "2026-12-29"
+      time: "16:33:39"
+      timezone: "+01:00"
+    working_directory: Sources/SwiftAOPMacros
+    related_files:
+      - Sources/SwiftAOPMacros/AdviseMacro.swift
+      - Sources/SwiftAOPMacros/Diagnostics.swift
+  - id: support-inout-and-variadic-parameters
+    title: Support inout and variadic parameters
+    description:
+      short: |
+        inout and variadic parameters are rejected outright, which excludes
+        common Swift method signatures from advice.
+      long: |
+        Support inout and variadic parameters where Swift's closure and body
+        macro rules allow it, or keep the limitation with clear documentation
+        and diagnostics. For inout parameters the expected outcome must preserve
+        mutation semantics and forwarding through advice; for variadics the
+        parameter relationship in the advice closure must stay type-safe. Tests
+        should cover both success and rejection paths.
+      bullets:
+        - "Want: inout and variadic functions usable with advice where possible"
+        - "Want: mutation and argument forwarding semantics documented and tested"
+        - "Want: precise diagnostic for forms that cannot be supported"
+    status: todo
+    priority: low
+    tags: [macros, parameters, coverage]
+    created:
+      date: "2026-12-29"
+      time: "16:33:39"
+      timezone: "+01:00"
+    working_directory: Sources/SwiftAOPMacros
+    related_files:
+      - Sources/SwiftAOPMacros/FunctionDeclAnalyzer.swift
+      - Sources/SwiftAOPMacros/AdviseMacro.swift
+  - id: add-modern-swift-coverage
+    title: Add actor-isolation and modern Swift test coverage
+    description:
+      short: |
+        The test suite focuses on classes and basic async/throws cases; actor
+        isolation, structs, mutating methods, sending/nonisolated and Release
+        behavior are uncovered.
+      long: |
+        Verify that expanded bodies preserve Swift 6 concurrency and value
+        semantics across the shapes used by modern apps: @MainActor and
+        actor-isolated methods, structs and mutating methods, nonisolated and
+        sending boundaries, and async/throws combinations. Add compile-time and
+        runtime tests that run in both debug and Release optimization, and
+        document any shape the macro cannot preserve.
+      bullets:
+        - "Want: tests for @MainActor and actor-isolated methods"
+        - "Want: tests for structs, mutating methods and Sendable boundaries"
+        - "Want: Release-build verification in CI"
+        - "Want: documented limits where expansion cannot preserve semantics"
+    status: todo
+    priority: high
+    tags: [tests, concurrency, swift-6]
+    created:
+      date: "2026-12-29"
+      time: "16:33:39"
+      timezone: "+01:00"
+    working_directory: Tests
+    related_files:
+      - Tests/SwiftAOPTests/EndToEndTests.swift
+      - Tests/SwiftAOPTests/AsyncEndToEndTests.swift
+      - Tests/SwiftAOPMacrosTests/AdviseMacroExpansionTests.swift
+  - id: complete-diagnostics-and-validation
+    title: Emit all declared diagnostics and validate macro misuse
+    description:
+      short: |
+        Four declared diagnostics are never emitted, and several misuse cases
+        currently produce confusing compiler errors instead of targeted ones.
+      long: |
+        Wire up the declared but unused diagnostics and add missing validation:
+        no advice closures, unsupported declaration kinds, missing explicit
+        closure parameter types, @AdviseFunction on an instance method, @Advise
+        on a free function or static method, and missing bodies. Every rejected
+        form should point at the attribute with an actionable message, and each
+        diagnostic should have a test.
+      bullets:
+        - "Want: no-advice misuse rejected with the existing diagnostic"
+        - "Want: @AdviseFunction on an instance method rejected clearly"
+        - "Want: @Advise on free or static functions rejected clearly"
+        - "Want: tests for every diagnostic path"
+    status: todo
+    priority: medium
+    tags: [diagnostics, macros, developer-experience]
+    created:
+      date: "2026-12-29"
+      time: "16:33:39"
+      timezone: "+01:00"
+    working_directory: Sources/SwiftAOPMacros
+    related_files:
+      - Sources/SwiftAOPMacros/Diagnostics.swift
+      - Sources/SwiftAOPMacros/AdviseMacro.swift
+      - Tests/SwiftAOPMacrosTests/AdviseMacroExpansionTests.swift
+  - id: update-toolchain-and-dependencies
+    title: Update pinned swift-syntax and remove unused swift-format dependency
+    description:
+      short: |
+        The package pins swift-syntax 603.0.2 and swift-format 603.0.0;
+        swift-format is unused, and the pin is behind the Swift 6.4 toolchain.
+      long: |
+        Remove the unused swift-format package dependency and update the
+        swift-syntax pin to a supported policy matching the current Swift
+        toolchain. Verify build, lint and tests on the current Swift version,
+        and keep Renovate and CI aligned so the pin does not silently fall
+        behind. The expected outcome is a minimal, reproducible dependency graph
+        with documented toolchain compatibility.
+      bullets:
+        - "Want: swift-format removed if no target uses it"
+        - "Want: swift-syntax version aligned with the supported Swift toolchain"
+        - "Want: build and test verified on the current toolchain"
+        - "Want: dependency and toolchain policy documented"
+    status: todo
+    priority: medium
+    tags: [dependencies, toolchain, ci]
+    created:
+      date: "2026-12-29"
+      time: "16:33:39"
+      timezone: "+01:00"
+    working_directory: .
+    related_files:
+      - Package.swift
+      - .github/workflows/test.yml
+      - renovate.json
+  - id: fix-readme-and-release-usage
+    title: Fix README install instructions and document releases
+    description:
+      short: |
+        The README points at akiramatsuda/swift-aspect-oriented-macro on
+        branch main while this repository lives at 0x0c, and no tags or
+        releases are published.
+      long: |
+        Correct the installation snippet to use the canonical repository and a
+        versioned dependency instead of a moving branch, update the documented
+        limitations to match actual behavior, and establish a basic release and
+        versioning policy so consumers can pin the package safely.
+      bullets:
+        - "Want: install instructions use the canonical repository and a version"
+        - "Want: documented limitations match implementation"
+        - "Want: first tagged release or documented versioning policy"
+    status: todo
+    priority: medium
+    tags: [documentation, packaging, releases]
+    created:
+      date: "2026-12-29"
+      time: "16:33:39"
+      timezone: "+01:00"
+    related_files:
+      - README.md
+      - README-ja.md
+  - id: evaluate-typed-public-api
+    title: Redesign public API for typed, lower-ceremony advice
+    description:
+      short: |
+        The current API repeats fully typed closures at every annotation and
+        erases return values to Any; evaluate named typed macros or centralized
+        aspect definitions instead.
+      long: |
+        Compare the generic @Advise/@AdviseFunction closure API with alternatives
+        that reduce call-site ceremony and preserve return types where possible,
+        such as named typed macros (@Logged, @Traced, @Timed) or centralized
+        aspect definitions. Account for the language rule that only one body
+        macro can attach to a declaration, and document how multiple concerns
+        compose. The expected outcome is a documented API decision with samples
+        and migration notes.
+      bullets:
+        - "Want: comparison of closure APIs, named typed macros and advice registries"
+        - "Want: returns and errors kept typed where possible"
+        - "Want: composition story for multiple concerns on one function"
+        - "Want: sample code and migration notes"
+    status: todo
+    priority: medium
+    tags: [api-design, macros, evaluation]
+    created:
+      date: "2026-12-29"
+      time: "16:33:39"
+      timezone: "+01:00"
+    working_directory: Sources/SwiftAspectOrientedMacro
+    related_files:
+      - Sources/SwiftAspectOrientedMacro/Advise.swift
+  - id: add-logging-and-tracing-recipes
+    title: Add logging and tracing integration recipes and examples
+    description:
+      short: |
+        Consumers need realistic examples of using advice for logging, timing
+        and tracing with established Swift observability libraries.
+      long: |
+        Add runnable examples or documentation recipes showing advice used for
+        structured logging, timing and distributed tracing, including a
+        path-filtered logger and swift-distributed-tracing spans. Compare the
+        macro approach with explicit wrappers and the decorator pattern so the
+        trade-offs are concrete. The expected outcome is a small set of
+        verified examples that compile with the package.
+      bullets:
+        - "Want: logging example with filterable categories or paths"
+        - "Want: timing example preserving typed results"
+        - "Want: tracing example compatible with swift-distributed-tracing"
+        - "Want: comparison with decorator and explicit-wrapper approaches"
+    status: todo
+    priority: low
+    tags: [examples, logging, tracing, documentation]
+    created:
+      date: "2026-12-29"
+      time: "16:33:39"
+      timezone: "+01:00"
+    working_directory: Examples
+    related_files:
+      - Examples/LoggingExample.swift
+      - Examples/PerformanceExample.swift
+      - README.md
